@@ -86,7 +86,7 @@ Las otras cinco fusiones frente a jina-v5-small son descriptivas: en nDCG@10 van
 
 ### E2: los seis algoritmos sobre los tres modelos densos
 
-En nDCG@10, solo CombMNZ supera a ISR (Δ = +0.01346, IC al 99.83 % [+0.01237, +0.01455]); el resto de los pares no decide. En Recall@100, los otros cinco algoritmos superan a Condorcet (Δ de +0.02873 a +0.03155) y entre CombMNZ, RBC, RRF, BordaFuse e ISR no afirmamos diferencias. El detalle de los 15 pares está en `results/evaluation/decisiones.csv` y en la tabla A.7 del apéndice.
+En nDCG@10, solo CombMNZ supera a ISR (Δ = +0.01346, IC al 99.83 % [+0.01237, +0.01455]); el resto de los pares no decide. En Recall@100, los otros cinco algoritmos superan a Condorcet (diferencias de 0.02873 a 0.03155 en magnitud) y entre CombMNZ, RBC, RRF, BordaFuse e ISR no afirmamos diferencias. El detalle de los 15 pares está en `results/evaluation/decisiones.csv` y en la tabla A.7 del apéndice.
 
 ### E3: la fusión frente a los reordenadores
 
