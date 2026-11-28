@@ -23,6 +23,16 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-11-27 — Pies de A.5 y A.9 sin el adjetivo de las comparaciones
+- **Cambios:** `analysis/generar-tablas-apendice.py` actualiza los pies de A.5 y A.9 para describir la comparación principal y las 38 comparaciones con prueba de hipótesis.
+- **Decisiones:** no se regeneró el apéndice: el `.tex` difiere del generador en `\begin{table}[H]` y en la nota marginal de B2, y regenerar revertiría esos ajustes; los pies del `.tex` se editaron a mano con el mismo texto.
+- **Estado / pendientes:** el generador sigue desalineado en esos dos detalles.
+
+## 2026-11-27 — Pies de tabla del apéndice sin remisión a la regla de decisión
+- **Cambios:** `analysis/generar-tablas-apendice.py` actualiza los pies de A.5, A.7 y A.8 para describir el criterio con el intervalo y el umbral.
+- **Decisiones:** no se regeneró el apéndice: el `.tex` difiere del generador en `\begin{table}[H]` y en la nota marginal de B2, y regenerar revertiría esos ajustes; los pies del `.tex` se editaron a mano con el mismo texto.
+- **Estado / pendientes:** el generador sigue desalineado en esos dos detalles; conviene alinearlo antes de la siguiente regeneración completa.
+
 ## 2026-11-27 — Decisiones por intervalos y conteo de consultas de E1
 - **Cambios:** `analysis/decisiones-confirmatorias.py` y `analysis/conteo-consultas-e1.py` nuevos; `analysis/generar-tablas-apendice.py` reescribe las tablas A.5–A.11 del apéndice; `evaluation/significance.py` añade `adjusted_paired_ci` y `supera`; `README.md` y `notes/results.md` describen el protocolo final. Artefactos en `results/evaluation/`: `decisiones.csv`, `permutacion.csv`, `e1_bm25.csv`, `conteos.csv` y `e1_consultas.csv`.
 - **Decisiones:** la tesis decide con el intervalo $t$ al nivel $1-0.05/m$ (E1 2, E2 30, E3 6) y un umbral de 0.01; la prueba de permutación verifica la aproximación normal; Holm/BH quedan como utilidades históricas. El conteo de consultas de E1 se hizo con los *runs* cacheados: 5 092 ganadas, 1 901 perdidas, saldo 3 191. P5: BM25 y splade-v3 no son idénticos en Recall@100 (0.572457 frente a 0.572471).

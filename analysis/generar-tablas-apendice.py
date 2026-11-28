@@ -225,7 +225,7 @@ def table_a5() -> str:
     lines[-1] = r"\bottomrule"
     lines += [
         r"\end{tabular}",
-        r"\caption{Diferencias pareadas de nDCG@10 y Recall@100 de las seis fusiones frente a \mbox{\cod{jina-v5-small}} sobre las 170\,055 consultas de prueba. $\Delta$ es la diferencia entre la fusión y \mbox{\cod{jina-v5-small}}, calculada con las medias sin redondear. Solo la comparación principal (CombMNZ) es confirmatoria: su intervalo es al 97.5\,\% ($m=2$) y la decisión aplica la regla del \cref{sec:metodologia-diseno}. Las otras cinco filas son descriptivas y reportan solo $\Delta$. Reportamos cuatro decimales.}",
+        r"\caption{Diferencias pareadas de nDCG@10 y Recall@100 de las seis fusiones frente a \mbox{\cod{jina-v5-small}} sobre las 170\,055 consultas de prueba. $\Delta$ es la diferencia entre la fusión y \mbox{\cod{jina-v5-small}}, calculada con las medias sin redondear. Solo la comparación principal (CombMNZ) lleva intervalo y decisión: su intervalo es al 97.5\,\% ($m=2$) y la decisión exige que el intervalo quede entero por encima de 0.01. Las otras cinco filas son descriptivas y reportan solo $\Delta$. Reportamos cuatro decimales.}",
         r"\label{tab:ap-e1}",
         r"\end{table}",
     ]
@@ -291,7 +291,7 @@ def table_a7() -> str:
     lines[-1] = r"\bottomrule"
     lines += [
         r"\end{tabular}",
-        r"\caption{Contrastes pareados de los seis algoritmos de fusión sobre los tres modelos densos \mbox{\cod{e5-large}}, \mbox{\cod{bge-m3}} y \mbox{\cod{jina-v5-small}}, en las dos métricas primarias. $\Delta$ es la diferencia entre el primer algoritmo y el segundo; ordenamos los pares por el nDCG@10 de la \cref{tab:resultados-e1} y normalizamos el signo y los extremos del intervalo cuando el par aparece en el orden inverso. Los intervalos son al 99.83\,\% ($m=30$: 15 pares por dos métricas) y la columna de decisión aplica la regla del \cref{sec:metodologia-diseno}. «¿Supera?» pregunta si el primer algoritmo supera al segundo; cuando el intervalo queda entero por debajo de $-0.01$, el segundo supera al primero. Reportamos cinco decimales porque las diferencias son del orden de $10^{-4}$.}",
+        r"\caption{Contrastes pareados de los seis algoritmos de fusión sobre los tres modelos densos \mbox{\cod{e5-large}}, \mbox{\cod{bge-m3}} y \mbox{\cod{jina-v5-small}}, en las dos métricas primarias. $\Delta$ es la diferencia entre el primer algoritmo y el segundo; ordenamos los pares por el nDCG@10 de la \cref{tab:resultados-e1} y normalizamos el signo y los extremos del intervalo cuando el par aparece en el orden inverso. Los intervalos son al 99.83\,\% ($m=30$: 15 pares por dos métricas). «¿Supera?» pregunta si el primer algoritmo supera al segundo; la columna responde «sí» cuando el intervalo queda entero por encima de 0.01 y, cuando queda entero por debajo de $-0.01$, el segundo supera al primero. Reportamos cinco decimales porque las diferencias son del orden de $10^{-4}$.}",
         r"\label{tab:ap-e2}",
         r"\end{table}",
     ]
@@ -329,7 +329,7 @@ def table_a8() -> str:
     lines[-1] = r"\bottomrule"
     lines += [
         r"\end{tabular}",
-        r"\caption{Contrastes pareados de la fusión de referencia frente a los tres reordenadores, en las dos métricas primarias. $\Delta$ es la diferencia entre la fusión y el reordenador; los intervalos son al 99.17\,\% ($m=6$: tres comparaciones por dos métricas) y la columna de decisión aplica la regla del \cref{sec:metodologia-diseno}. En Recall@100 las tres filas coinciden porque los reordenadores comparten la lista de entrada. En nDCG@10, los intervalos de las dos primeras filas quedan enteros por debajo de $-0.01$, de modo que los reordenadores superan a la fusión. Los valores medios están en la \cref{tab:ap-reranking}.}",
+        r"\caption{Contrastes pareados de la fusión de referencia frente a los tres reordenadores, en las dos métricas primarias. $\Delta$ es la diferencia entre la fusión y el reordenador; los intervalos son al 99.17\,\% ($m=6$: tres comparaciones por dos métricas) y la columna de decisión indica si el intervalo queda entero por encima de 0.01 (la fusión supera) o entero por debajo de $-0.01$ (el reordenador supera). En Recall@100 las tres filas coinciden porque los reordenadores comparten la lista de entrada. En nDCG@10, los intervalos de las dos primeras filas quedan enteros por debajo de $-0.01$, de modo que los reordenadores superan a la fusión. Los valores medios están en la \cref{tab:ap-reranking}.}",
         r"\label{tab:ap-e3}",
         r"\end{table}",
     ]
@@ -356,7 +356,7 @@ def table_a9() -> str:
     lines = [
         r"{\footnotesize\setlength{\tabcolsep}{3pt}",
         r"\begin{longtable}{@{}c l l r r c@{}}",
-        r"\caption{Contraste de la prueba $t$ pareada y la prueba de permutación en las 38 comparaciones confirmatorias, al nivel $0.05/m$ de cada experimento (0.0250 en el experimento 1, 0.001667 en el 2 y 0.008333 en el 3). Reportamos los valores $p$ sin ajustar; «¿Coinciden?» indica si ambas pruebas rechazan o no la ausencia de diferencia al mismo nivel. La prueba de permutación usa $B=10\,000$ réplicas. En las 38 comparaciones las dos pruebas coinciden.}\label{tab:ap-permutacion}\\",
+        r"\caption{Contraste de la prueba $t$ pareada y la prueba de permutación en las 38 comparaciones con prueba de hipótesis, al nivel $0.05/m$ de cada experimento (0.0250 en el experimento 1, 0.001667 en el 2 y 0.008333 en el 3). Reportamos los valores $p$ sin ajustar; «¿Coinciden?» indica si ambas pruebas rechazan o no la ausencia de diferencia al mismo nivel. La prueba de permutación usa $B=10\,000$ réplicas. En las 38 comparaciones las dos pruebas coinciden.}\label{tab:ap-permutacion}\\",
         r"\toprule",
         header,
         r"\midrule",
