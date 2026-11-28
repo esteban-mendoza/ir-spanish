@@ -19,9 +19,14 @@ Salida: ``results/evaluation/e1_consultas.csv``.
 from __future__ import annotations
 
 import csv
+import sys
 from pathlib import Path
 
 import numpy as np
+
+REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
 
 from utils import retrieval
 
@@ -35,7 +40,7 @@ REFERENCE = (
     / "full_v1.2_q32768_d32768_nofilter"
     / "retrieval_run.lz4"
 )
-OUT = Path(__file__).resolve().parents[1] / "results" / "evaluation" / "e1_consultas.csv"
+OUT = REPO / "results" / "evaluation" / "e1_consultas.csv"
 FIELDS = [
     "n_queries",
     "n_single_relevant",
