@@ -7,8 +7,11 @@ Thin wrappers around maintained implementations:
   ``statsmodels.stats.weightstats.DescrStatsW``;
 - paired permutation test:
   ``scipy.stats.permutation_test`` (sign-flip, ``permutation_type="samples"``);
+- simultaneous Bonferroni t-intervals at level ``1 - alpha / m`` and the
+  practical threshold used by the thesis;
 - Holm-Bonferroni and Benjamini-Hochberg adjusted p-values:
-  ``statsmodels.stats.multitest.multipletests``.
+  ``statsmodels.stats.multitest.multipletests`` (historical utilities; the
+  final decision layer is ``analysis/decisiones-confirmatorias.py``).
 
 The public API is kept stable for the experiment scripts.  See
 ``tesis/knowledge/metricas-y-correcciones-multiples.md`` for the rationale.
@@ -56,6 +59,27 @@ def paired_mean_ci(
         "high": float(high),
         "n": int(differences.size),
     }
+
+
+def adjusted_paired_ci(
+    a: np.ndarray,
+    b: np.ndarray,
+    m: int,
+    alpha: float = 0.05,
+) -> dict[str, float | int]:
+    """Simultaneous Bonferroni t-interval for the paired mean difference.
+
+    The interval level is ``1 - alpha / m``, where ``m`` is the number of
+    comparisons in the experiment (both primary metrics included).
+    """
+    if m < 1:
+        raise ValueError("m must be a positive integer")
+    return paired_mean_ci(a, b, alpha=alpha / m)
+
+
+def supera(low: float, threshold: float = 0.01) -> bool:
+    """Whether the lower bound exceeds the practical threshold."""
+    return low > threshold
 
 
 def permutation_test(

@@ -304,17 +304,20 @@ def permutation_rows() -> list[dict[str, object]]:
     )
 
     for metric, name in (("nDCG@10", "e2_holm.csv"), ("Recall@100", "e2_holm_recall.csv")):
-        for row in read_csv(name):
-            out.append(
-                {
-                    "experiment": "E2",
-                    "comparison": f"{row['run_a']} vs. {row['run_b']}",
-                    "metric": metric,
-                    "p_t": float(row["p_student"]),
-                    "p_perm": float(row["p_permutation"]),
-                    "alpha": ALPHA / M["E2"],
-                }
-            )
+        rows = read_csv(name)
+        for index, first in enumerate(E2_ORDER):
+            for second in E2_ORDER[index + 1 :]:
+                row, _ = pair_row(rows, first, second)
+                out.append(
+                    {
+                        "experiment": "E2",
+                        "comparison": f"{first} vs. {second}",
+                        "metric": metric,
+                        "p_t": float(row["p_student"]),
+                        "p_perm": float(row["p_permutation"]),
+                        "alpha": ALPHA / M["E2"],
+                    }
+                )
 
     for metric, name in (("nDCG@10", "e3_maxctx.csv"), ("Recall@100", "e3_maxctx_recall.csv")):
         for row in read_csv(name):

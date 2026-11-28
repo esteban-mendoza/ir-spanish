@@ -2,9 +2,10 @@
 
 Lee los artefactos de ``results/`` y reescribe solo los bloques
 marcados de ``../tesis/apendices/resultados.tex``: A.3 (fusiones), A.5
-(Recall@100 del experimento 1), A.6 (15 pares del experimento 2), A.7
-(contrastes del experimento 3) y A.8/A.9 (RBO y ganancia por combinación).
-Las tablas A.1, A.2 y A.4 se escriben a mano en el .tex.
+(contrastes del experimento 1), A.6 (pares con BM25), A.7 (15 pares del
+experimento 2), A.8 (contrastes del experimento 3), A.9 (verificación con
+permutación) y A.10/A.11 (RBO y ganancia por combinación). Las tablas A.1,
+A.2 y A.4 se escriben a mano en el .tex.
 
 Uso (desde ``ir-spanish/``)::
 
@@ -120,7 +121,7 @@ def table_a3() -> str:
     lines = [
         r"{\footnotesize\setlength{\tabcolsep}{2.5pt}",
         r"\begin{longtable}{@{}l r r r r r r r@{}}",
-        r"\caption{Resultados de las 235 configuraciones de fusión sobre las 170\,055 consultas de la partición de prueba. Los cuatro primeros bloques son la evaluación exhaustiva ---57 subconjuntos de dos a seis modelos cada uno--- y están ordenados por nDCG@10; el bloque de BordaFuse también está ordenado por nDCG@10, con B2 al final porque no produjo resultado, y el de Condorcet contiene una sola combinación. La combinación se escribe con los códigos de la \cref{tab:ap-codigos}; en BordaFuse y Condorcet, el prefijo B1--B6 identifica la combinación. Reportamos cuatro decimales y el tiempo con un decimal. El símbolo \dag{} marca el tiempo transcurrido hasta el agotamiento de la memoria, sin resultado. Las celdas sin medición quedan con --- y no las imputamos.}"
+        r"\caption{Resultados de las 235 configuraciones de fusión sobre las 170\,055 consultas de la partición de prueba. Ordenamos todos los resultados por nDCG@10. Los cuatro primeros bloques son la evaluación exhaustiva ---57 subconjuntos de dos a seis modelos cada uno---; el bloque de BordaFuse contiene combinaciones selectas, y el de Condorcet reporta una sola combinación. Usamos los códigos en \cref{tab:ap-codigos}; en BordaFuse y Condorcet, el prefijo B1--B6 identifica la combinación. Reportamos cuatro decimales en cada métrica y el tiempo con un decimal. \dag{}: reportamos el tiempo transcurrido hasta el agotamiento de la memoria en dicho experimento. Marcamos celdas sin medición con ``---''.}"
         r"\label{tab:ap-fusiones}\\",
         r"\toprule",
         r"Combinación & nDCG@10 & Recall@100 & MRR@10 & MAP & P@10 & P@50 & Tiempo (s) \\",
@@ -163,7 +164,7 @@ def table_a3() -> str:
         metrics = " & ".join(fp(row[key]) for key, _ in METRICS)
         lines.append(f"B{label[1:]}~{codes(combo)} & {metrics} & {ftime(row['elapsed_s'])} \\\\")
     lines.append(
-        r"B2~BM+SP+QW+E5+BG+JI & --- & --- & --- & --- & --- & --- & 1\,519\dag"
+        r"B2~BM+SP+QW+E5+BG+JI & --- & --- & --- & --- & --- & --- & 1\,519.0\dag"
         r"\rlap{\hspace{0.15cm}\parbox[t]{2.3cm}{\raggedright\footnotesize\itshape B2 no produjo resultado: el proceso agotó la memoria (OOM).}} \\"
     )
     lines.append(r"\midrule")
@@ -180,129 +181,201 @@ def table_a3() -> str:
     return "\n".join(lines)
 
 
+def read_decisiones(experiment: str) -> list[dict[str, str]]:
+    rows = read_csv("evaluation/decisiones.csv")
+    return [row for row in rows if row["experiment"] == experiment]
+
+
+def fdecision(value: str) -> str:
+    return "sí" if value == "A" else "no"
+
+
 def table_a5() -> str:
-    rows = read_csv("evaluation/e1_recall.csv")
-    if len(rows) != 6:
-        raise SystemExit(f"E1 Recall: se esperaban 6 filas y hay {len(rows)}")
+    rows = read_decisiones("E1")
+    if len(rows) != 12:
+        raise SystemExit(f"E1: se esperaban 12 filas y hay {len(rows)}")
     lines = [
         r"\begin{table}[H]",
         r"\centering",
         r"\small",
+        r"\setlength{\tabcolsep}{4pt}",
         r"\begin{tabular}{@{}l r c c@{}}",
         r"\toprule",
-        r"Fusión & $\Delta$ & IC 95\,\% & $p$ (Holm--Bonferroni) \\",
+        r"Fusión & $\Delta$ & IC 97.5\,\% & ¿Supera la fusión? \\",
         r"\midrule",
     ]
-    for row in rows:
-        p = fpvalue(row["p_holm"]) if row["p_holm"].strip() else "---"
-        lines.append(
-            f"{row['fusion']} & {fdelta(row['diff'])} & {fci(row['ci_low'], row['ci_high'])} & {p} \\\\"
-        )
+    for metric, label in (("nDCG@10", "nDCG@10"), ("Recall@100", "Recall@100")):
+        lines.append(rf"\multicolumn{{4}}{{@{{}}l}}{{\textbf{{{label}}}}}\\")
+        lines.append(r"\midrule")
+        for name in ("CombMNZ", "RBC", "RRF", "Condorcet", "BordaFuse", "ISR"):
+            row = next(
+                item
+                for item in rows
+                if item["metric"] == metric and item["comparison"].startswith(f"{name} vs.")
+            )
+            delta = fdelta(row["diff"])
+            if row["confirmatoria"] == "True":
+                ci = fci(row["ci_low"], row["ci_high"])
+                verdict = fdecision(row["decision"])
+            else:
+                ci = "---"
+                verdict = "---"
+            lines.append(f"{name} & {delta} & {ci} & {verdict} \\\\")
+        lines.append(r"\midrule")
+    lines[-1] = r"\bottomrule"
     lines += [
-        r"\bottomrule",
         r"\end{tabular}",
-        r"\caption{Diferencias pareadas de Recall@100 de las seis fusiones frente a \mbox{\cod{jina-v5-small}} sobre las 170\,055 consultas de prueba. $\Delta$ es la diferencia entre la fusión y la referencia, y el intervalo es el del 95\,\% sin ajustar. Solo la comparación principal (CombMNZ) lleva prueba de significancia; las otras cinco filas son descriptivas. El valor $p$ corresponde a la corrección de Holm--Bonferroni.}",
-        r"\label{tab:ap-e1-recall}",
+        r"\caption{Diferencias pareadas de nDCG@10 y Recall@100 de las seis fusiones frente a \mbox{\cod{jina-v5-small}} sobre las 170\,055 consultas de prueba. $\Delta$ es la diferencia entre la fusión y \mbox{\cod{jina-v5-small}}, calculada con las medias sin redondear. Solo la comparación principal (CombMNZ) es confirmatoria: su intervalo es al 97.5\,\% ($m=2$) y la decisión aplica la regla del \cref{sec:metodologia-diseno}. Las otras cinco filas son descriptivas y reportan solo $\Delta$. Reportamos cuatro decimales.}",
+        r"\label{tab:ap-e1}",
         r"\end{table}",
     ]
     return "\n".join(lines)
 
 
-def pair_row(rows: list[dict[str, str]], first: str, second: str) -> tuple[dict[str, str], int]:
-    for row in rows:
-        if row["run_a"] == first and row["run_b"] == second:
-            return row, 1
-        if row["run_a"] == second and row["run_b"] == first:
-            return row, -1
-    raise SystemExit(f"no encontré el par {first}--{second}")
-
-
 def table_a6() -> str:
-    holm = {
-        "nDCG@10": read_csv("evaluation/e2_holm.csv"),
-        "Recall@100": read_csv("evaluation/e2_holm_recall.csv"),
-    }
-    bh = {
-        "nDCG@10": read_csv("evaluation/e2_bh.csv"),
-        "Recall@100": read_csv("evaluation/e2_bh_recall.csv"),
-    }
-    for metric in holm:
-        if len(holm[metric]) != 15 or len(bh[metric]) != 15:
-            raise SystemExit(f"E2 {metric}: se esperaban 15 pares")
-
+    rows = read_csv("evaluation/e1_bm25.csv")
+    if len(rows) != 31:
+        raise SystemExit(f"E1 BM25: se esperaban 31 pares y hay {len(rows)}")
     lines = [
         r"\begin{table}[H]",
         r"\centering",
         r"\footnotesize",
-        r"\setlength{\tabcolsep}{3pt}",
-        r"\begin{tabular}{@{}l r c c c l@{}}",
+        r"\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabular}{@{}l r r@{}}",
         r"\toprule",
-        r"Par & $\Delta$ & IC 95\,\% & $p$ (Holm) & $p$ (BH) & ¿Significativa? \\",
+        r"Combinación con \mbox{\cod{BM25}} & $\Delta$ nDCG@10 & $\Delta$ Recall@100 \\",
         r"\midrule",
     ]
-    for metric, label in (("nDCG@10", "nDCG@10"), ("Recall@100", "Recall@100")):
-        lines.append(rf"\multicolumn{{6}}{{@{{}}l}}{{\textbf{{{label}}}}}\\")
-        lines.append(r"\midrule")
-        for i, first in enumerate(E2_ORDER):
-            for second in E2_ORDER[i + 1 :]:
-                hrow, sign = pair_row(holm[metric], first, second)
-                brow, _ = pair_row(bh[metric], first, second)
-                diff = sign * float(hrow["diff"])
-                low = -float(hrow["ci_high"]) if sign < 0 else float(hrow["ci_low"])
-                high = -float(hrow["ci_low"]) if sign < 0 else float(hrow["ci_high"])
-                decision = "sí" if hrow["significant"] == "True" else "no"
-                lines.append(
-                    f"{first}--{second} & ${fp(diff, 5, sign=True)}$ & "
-                    f"$[{fp(low, 5)}, {fp(high, 5)}]$ & "
-                    f"{fpvalue(hrow['p_adjusted'])} & {fpvalue(brow['p_adjusted'])} & {decision} \\\\"
-                )
-        lines.append(r"\midrule")
-    lines[-1] = r"\bottomrule"
+    for row in rows:
+        lines.append(
+            f"{codes(row['combo'])} & {fdelta(row['delta_ndcg'])} & "
+            f"{fdelta(row['delta_recall'])} \\\\"
+        )
     lines += [
+        r"\bottomrule",
         r"\end{tabular}",
-        r"\caption{Contrastes pareados de los seis algoritmos de fusión sobre el trío \mbox{\cod{e5-large}}, \mbox{\cod{bge-m3}} y \mbox{\cod{jina-v5-small}}, en las dos métricas primarias. $\Delta$ es la diferencia entre el primer algoritmo y el segundo; ordenamos los pares por el nDCG@10 de la \cref{tab:resultados-e1} y normalizamos el signo y los extremos del intervalo cuando el par aparece en el orden inverso. Los intervalos son los del 95\,\% sin ajustar; los valores $p$ corresponden a las correcciones de Holm--Bonferroni y de Benjamini--Hochberg sobre los 15 pares de cada métrica. Reportamos cinco decimales porque las diferencias son del orden de $10^{-4}$. La columna de decisión usa la corrección de Holm--Bonferroni; la de Benjamini--Hochberg conduce a las mismas decisiones.}",
-        r"\label{tab:ap-e2}",
+        r"\caption{Diferencia entre cada combinación con \mbox{\cod{BM25}} y la misma combinación sin \mbox{\cod{BM25}}, con el mismo algoritmo (CombMNZ). $\Delta$ es la combinación con \mbox{\cod{BM25}} menos la combinación sin \mbox{\cod{BM25}}; las cinco combinaciones de dos modelos se comparan con el modelo individual correspondiente. Los 31 pares son descriptivos y no llevan intervalo. Reportamos cuatro decimales; un $\Delta$ positivo indica un valor mayor, no que el sistema supere al otro.}",
+        r"\label{tab:ap-e1-bm25}",
         r"\end{table}",
     ]
     return "\n".join(lines)
 
 
 def table_a7() -> str:
-    files = (
-        ("nDCG@10", "evaluation/e3_maxctx.csv"),
-        ("Recall@100", "evaluation/e3_maxctx_recall.csv"),
-    )
+    rows = read_decisiones("E2")
+    if len(rows) != 30:
+        raise SystemExit(f"E2: se esperaban 30 filas y hay {len(rows)}")
     lines = [
         r"\begin{table}[H]",
         r"\centering",
-        r"\small",
-        r"\setlength{\tabcolsep}{4pt}",
-        r"\begin{tabular}{@{}l r c c l@{}}",
+        r"\footnotesize",
+        r"\setlength{\tabcolsep}{3pt}",
+        r"\begin{tabular}{@{}l r c c@{}}",
         r"\toprule",
-        r"Comparación & $\Delta$ & IC 95\,\% & $p$ (Holm) & ¿Significativa? \\",
+        r"Par & $\Delta$ & IC 99.83\,\% & ¿Supera? \\",
         r"\midrule",
     ]
-    for label, name in files:
-        rows = read_csv(name)
-        if len(rows) != 3:
-            raise SystemExit(f"E3 {label}: se esperaban 3 comparaciones")
-        lines.append(rf"\multicolumn{{5}}{{@{{}}l}}{{\textbf{{{label}}}}}\\")
+    for metric, label in (("nDCG@10", "nDCG@10"), ("Recall@100", "Recall@100")):
+        lines.append(rf"\multicolumn{{4}}{{@{{}}l}}{{\textbf{{{label}}}}}\\")
         lines.append(r"\midrule")
         for row in rows:
-            decision = "sí" if row["significant"] == "True" else "no"
+            if row["metric"] != metric:
+                continue
+            comparison = row["comparison"].replace(" vs. ", "--")
             lines.append(
-                f"Fusión vs. \\mbox{{\\cod{{{row['run_b']}}}}} & "
-                f"{fdelta(row['diff'])} & {fci(row['ci_low'], row['ci_high'])} & "
-                f"{fpvalue(row['p_adjusted'])} & {decision} \\\\"
+                f"{comparison} & ${fp(row['diff'], 5, sign=True)}$ & "
+                f"{fci(row['ci_low'], row['ci_high'], 5)} & "
+                f"{fdecision(row['decision'])} \\\\"
             )
         lines.append(r"\midrule")
     lines[-1] = r"\bottomrule"
     lines += [
         r"\end{tabular}",
-        r"\caption{Contrastes pareados de la fusión de referencia frente a los tres reordenadores, en las dos métricas primarias. $\Delta$ es la diferencia entre la fusión y el reordenador; los intervalos son los del 95\,\% sin ajustar y los valores $p$ corresponden a la corrección de Holm--Bonferroni sobre las tres comparaciones de cada métrica. En Recall@100 las tres filas coinciden porque los reordenadores comparten la lista de entrada. Los valores medios están en la \cref{tab:ap-reranking}.}",
+        r"\caption{Contrastes pareados de los seis algoritmos de fusión sobre los tres modelos densos \mbox{\cod{e5-large}}, \mbox{\cod{bge-m3}} y \mbox{\cod{jina-v5-small}}, en las dos métricas primarias. $\Delta$ es la diferencia entre el primer algoritmo y el segundo; ordenamos los pares por el nDCG@10 de la \cref{tab:resultados-e1} y normalizamos el signo y los extremos del intervalo cuando el par aparece en el orden inverso. Los intervalos son al 99.83\,\% ($m=30$: 15 pares por dos métricas) y la columna de decisión aplica la regla del \cref{sec:metodologia-diseno}. «¿Supera?» pregunta si el primer algoritmo supera al segundo; cuando el intervalo queda entero por debajo de $-0.01$, el segundo supera al primero. Reportamos cinco decimales porque las diferencias son del orden de $10^{-4}$.}",
+        r"\label{tab:ap-e2}",
+        r"\end{table}",
+    ]
+    return "\n".join(lines)
+
+
+def table_a8() -> str:
+    rows = read_decisiones("E3")
+    if len(rows) != 6:
+        raise SystemExit(f"E3: se esperaban 6 filas y hay {len(rows)}")
+    lines = [
+        r"\begin{table}[H]",
+        r"\centering",
+        r"\small",
+        r"\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabular}{@{}l r c c@{}}",
+        r"\toprule",
+        r"Comparación & $\Delta$ & IC 99.17\,\% & ¿Supera la fusión? \\",
+        r"\midrule",
+    ]
+    for metric, label in (("nDCG@10", "nDCG@10"), ("Recall@100", "Recall@100")):
+        lines.append(rf"\multicolumn{{4}}{{@{{}}l}}{{\textbf{{{label}}}}}\\")
+        lines.append(r"\midrule")
+        for row in rows:
+            if row["metric"] != metric:
+                continue
+            reranker = row["comparison"].split(" vs. ", 1)[1]
+            comparison = f"Fusión vs. \\mbox{{\\cod{{{reranker}}}}}"
+            lines.append(
+                f"{comparison} & {fdelta(row['diff'])} & "
+                f"{fci(row['ci_low'], row['ci_high'])} & "
+                f"{fdecision(row['decision'])} \\\\"
+            )
+        lines.append(r"\midrule")
+    lines[-1] = r"\bottomrule"
+    lines += [
+        r"\end{tabular}",
+        r"\caption{Contrastes pareados de la fusión de referencia frente a los tres reordenadores, en las dos métricas primarias. $\Delta$ es la diferencia entre la fusión y el reordenador; los intervalos son al 99.17\,\% ($m=6$: tres comparaciones por dos métricas) y la columna de decisión aplica la regla del \cref{sec:metodologia-diseno}. En Recall@100 las tres filas coinciden porque los reordenadores comparten la lista de entrada. En nDCG@10, los intervalos de las dos primeras filas quedan enteros por debajo de $-0.01$, de modo que los reordenadores superan a la fusión. Los valores medios están en la \cref{tab:ap-reranking}.}",
         r"\label{tab:ap-e3}",
         r"\end{table}",
     ]
+    return "\n".join(lines)
+
+
+def _comparison_display(row: dict[str, str]) -> str:
+    experiment = row["experiment"]
+    comparison = row["comparison"]
+    if experiment == "E2":
+        return comparison.replace(" vs. ", "--")
+    right = comparison.split(" vs. ", 1)[1]
+    return f"{comparison.split(' vs. ', 1)[0]} vs. \\mbox{{\\cod{{{right}}}}}"
+
+
+def table_a9() -> str:
+    rows = read_csv("evaluation/permutacion.csv")
+    if len(rows) != 38:
+        raise SystemExit(f"Permutación: se esperaban 38 filas y hay {len(rows)}")
+    header = (
+        r"Experimento & Comparación & Métrica & $p$ ($t$) & "
+        r"$p$ (permutación) & ¿Coinciden? \\"
+    )
+    lines = [
+        r"{\footnotesize\setlength{\tabcolsep}{3pt}",
+        r"\begin{longtable}{@{}c l l r r c@{}}",
+        r"\caption{Contraste de la prueba $t$ pareada y la prueba de permutación en las 38 comparaciones confirmatorias, al nivel $0.05/m$ de cada experimento (0.0250 en el experimento 1, 0.001667 en el 2 y 0.008333 en el 3). Reportamos los valores $p$ sin ajustar; «¿Coinciden?» indica si ambas pruebas rechazan o no la ausencia de diferencia al mismo nivel. La prueba de permutación usa $B=10\,000$ réplicas. En las 38 comparaciones las dos pruebas coinciden.}\label{tab:ap-permutacion}\\",
+        r"\toprule",
+        header,
+        r"\midrule",
+        r"\endfirsthead",
+        r"\toprule",
+        header,
+        r"\midrule",
+        r"\endhead",
+        r"\bottomrule",
+        r"\endlastfoot",
+    ]
+    for row in rows:
+        experiment = row["experiment"][-1]
+        lines.append(
+            f"{experiment} & {_comparison_display(row)} & {row['metric']} & "
+            f"{fpvalue(row['p_t'])} & {fpvalue(row['p_perm'])} & "
+            f"{'sí' if row['coincide'] == 'True' else 'no'} \\\\"
+        )
+    lines.append(r"\end{longtable}}")
     return "\n".join(lines)
 
 
@@ -373,21 +446,24 @@ def main() -> None:
     text = replace_block(text, "TABLA-A5", table_a5())
     text = replace_block(text, "TABLA-A6", table_a6())
     text = replace_block(text, "TABLA-A7", table_a7())
+    text = replace_block(text, "TABLA-A8", table_a8())
+    text = replace_block(text, "TABLA-A9", table_a9())
     text = replace_block(
         text,
-        "TABLA-A8",
+        "TABLA-A10",
         rbo_block("ndcg", "RBO y ganancia en nDCG@10", "tab:ap-rbo-ndcg", "nDCG@10"),
     )
     text = replace_block(
         text,
-        "TABLA-A9",
+        "TABLA-A11",
         rbo_block("recall", "RBO y ganancia en Recall@100", "tab:ap-rbo-recall", "Recall@100"),
     )
     TARGET.write_text(text, encoding="utf-8")
     print("Tablas regeneradas:")
     print("  A.3 228 configuraciones exhaustivas + 6 BordaFuse + 1 Condorcet = 235 filas")
-    print("  A.5 6 fusiones; A.6 15 pares x 2 métricas; A.7 3 comparaciones x 2 métricas")
-    print("  A.8 y A.9 57 combinaciones cada una")
+    print("  A.5 E1 6 fusiones x 2 métricas; A.6 31 pares con BM25")
+    print("  A.7 15 pares x 2 métricas; A.8 3 comparaciones x 2 métricas")
+    print("  A.9 38 comparaciones de permutación; A.10 y A.11 57 combinaciones cada una")
 
 
 if __name__ == "__main__":

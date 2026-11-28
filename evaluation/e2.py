@@ -4,6 +4,9 @@ All 15 pairs are computed once; the Holm-Bonferroni and Benjamini-Hochberg
 adjustments are then applied to the same p-values and written as two tables.
 The metric and the output suffix are configurable so that the same script
 reports nDCG@10 and Recall@100, the two primary effectiveness metrics.
+
+The final decision layer of the thesis is ``analysis/decisiones-confirmatorias.py``;
+the Holm/BH outputs of this script are kept as historical artifacts.
 """
 
 from __future__ import annotations

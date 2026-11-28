@@ -11,6 +11,9 @@ The interval is the paired Student t interval over the 170,055 test queries.
 It is descriptive for the five non-principal fusions and inferential for the
 principal comparison, which is corrected with the nDCG@10 p-value under
 Holm-Bonferroni (the family of the two primary metrics).
+
+The final decision layer of the thesis is ``analysis/decisiones-confirmatorias.py``;
+the Holm outputs of this script are kept as historical artifacts.
 """
 
 from __future__ import annotations

@@ -8,6 +8,9 @@ competitive with each reranker, not how the rerankers compare among themselves.
 The metric and the output suffix are configurable so that the same script
 reports nDCG@10 and Recall@100, the two primary effectiveness metrics.  The
 correction is applied within each metric.
+
+The final decision layer of the thesis is ``analysis/decisiones-confirmatorias.py``;
+the Holm outputs of this script are kept as historical artifacts.
 """
 
 from __future__ import annotations

@@ -71,43 +71,44 @@ Las consultas tienen 25--28 tokens como máximo, así que los topes de 32 (ColBE
 | e5-large+bge-m3+jina-v5-small | bordafuse |          | 0.5414  | 0.9234     | 0.4776 | 0.4831 | 0.0764       | 0.0183       |
 | e5-large+bge-m3+jina-v5-small | condorcet |          | 0.5422  | 0.8918     | 0.4791 | 0.4837 | 0.0763       | 0.0177       |
 
-## Dos métricas primarias: IC y pruebas (2026-10-22)
+## Dos métricas primarias: decisiones por intervalos (2026-11-27)
 
-La t pareada de dos colas y su IC del 95\,\% se calculan por consulta con `paired_mean_ci`; cada métrica primaria se corrige con Holm dentro de su familia. Los IC de nDCG@10 están en `results/evaluation/e1.csv`, `e2_holm.csv` y `e3.csv`; los de Recall@100, en `e1_recall.*`, `e2_holm_recall.*` y `e3_recall.*`.
+La tesis decide con una sola regla: el intervalo $t$ pareado de $\mu_A-\mu_B$ al nivel $1-0.05/m$, donde la familia es el experimento completo con las dos métricas primarias ($m=2$ en E1, $m=30$ en E2 y $m=6$ en E3), y un umbral de 0.01. Un sistema supera a otro si el intervalo queda entero por encima de $+0.01$ (o entero por debajo de $-0.01$ en la dirección contraria); en otro caso no afirmamos una diferencia. La capa que produce estos números es `analysis/decisiones-confirmatorias.py`, que lee los CSV de `results/evaluation/` sin repetir ninguna corrida. Las tablas del apéndice se regeneran con `analysis/generar-tablas-apendice.py`.
 
-### E1: Recall@100 frente a jina-v5-small
+### E1: la fusión de referencia frente a jina-v5-small
 
-| fusión | Recall@100 | Δ | IC 95 % | p |
-| --- | ---: | ---: | --- | --- |
-| CombMNZ | 0.9231 | +0.0192 | [0.0183, 0.0202] | <0.0001 |
-| RBC | 0.9206 | +0.0167 | [0.0157, 0.0177] | — |
-| RRF | 0.9234 | +0.0195 | [0.0185, 0.0205] | — |
-| Condorcet | 0.8918 | −0.0120 | [−0.0131, −0.0109] | — |
-| BordaFuse | 0.9234 | +0.0195 | [0.0186, 0.0205] | — |
-| ISR | 0.9230 | +0.0191 | [0.0181, 0.0201] | — |
+| comparación | métrica | Δ | IC 97.5 % | decisión |
+| --- | --- | ---: | --- | --- |
+| CombMNZ vs. jina-v5-small | nDCG@10 | +0.0402 | [0.0390, 0.0415] | la fusión supera |
+| CombMNZ vs. jina-v5-small | Recall@100 | +0.0192 | [0.0181, 0.0203] | la fusión supera |
 
-La comparación principal es CombMNZ; p de la t y de la permutación <0.0001; Holm sobre nDCG@10 y Recall@100 <0.0001. Las otras cinco fusiones son descriptivas.
+Las otras cinco fusiones frente a jina-v5-small son descriptivas: en nDCG@10 van de +0.0268 (ISR) a +0.0402 (CombMNZ); en Recall@100, de −0.0120 (Condorcet) a +0.0195 (RRF y BordaFuse). En consultas con un solo relevante, la fusión recupera el documento en 5 092 consultas en las que jina-v5-small no lo recupera y lo pierde en 1 901: un saldo de 3 191.
 
-### E2: Recall@100 por algoritmo
+### E2: los seis algoritmos sobre los tres modelos densos
 
-| algoritmo | Recall@100 | Δ vs. CombMNZ | IC 95 % | p Holm | significativa |
-| --- | ---: | ---: | --- | ---: | :---: |
-| CombMNZ | 0.9231 | — | — | — | — |
-| RBC | 0.9206 | −0.00251 | [−0.00291, −0.00210] | <0.0001 | sí |
-| RRF | 0.9234 | +0.00028 | [−0.00002, 0.00059] | 0.1972 | no |
-| Condorcet | 0.8918 | −0.03124 | [−0.03225, −0.03023] | <0.0001 | sí |
-| BordaFuse | 0.9234 | +0.00031 | [0.00001, 0.00061] | 0.1601 | no |
-| ISR | 0.9230 | −0.00010 | [−0.00038, 0.00017] | 0.9020 | no |
+En nDCG@10, solo CombMNZ supera a ISR (Δ = +0.01346, IC al 99.83 % [+0.01237, +0.01455]); el resto de los pares no decide. En Recall@100, los otros cinco algoritmos superan a Condorcet (Δ de +0.02873 a +0.03155) y entre CombMNZ, RBC, RRF, BordaFuse e ISR no afirmamos diferencias. El detalle de los 15 pares está en `results/evaluation/decisiones.csv` y en la tabla A.7 del apéndice.
 
-En nDCG@10 los 15 pares sobreviven a Holm; en Recall@100, no: las diferencias entre los cuatro primeros son de 0.0004 o menos y varias no sobreviven, y solo RBC (0.0025) y Condorcet (0.0312) se separan. Benjamini--Hochberg conduce a las mismas decisiones en las dos métricas.
+### E3: la fusión frente a los reordenadores
 
-### E3: Recall@100 fusión vs. reordenadores
+| comparación | métrica | Δ | IC 99.17 % | decisión |
+| --- | --- | ---: | --- | --- |
+| Fusión vs. bge-reranker-v2-m3 | nDCG@10 | −0.0254 | [−0.0272, −0.0236] | supera el reordenador |
+| Fusión vs. jina-reranker-v3 | nDCG@10 | −0.0275 | [−0.0293, −0.0258] | supera el reordenador |
+| Fusión vs. jina-colbert-v2 | nDCG@10 | +0.0497 | [0.0477, 0.0517] | supera la fusión |
+| Fusión vs. los tres | Recall@100 | +0.0192 | [0.0179, 0.0205] | supera la fusión |
 
-| comparación | Δ | IC 95 % | p Holm |
-| --- | ---: | --- | ---: |
-| Fusión vs. los tres reordenadores | +0.0192 | [0.0183, 0.0202] | <0.0001 |
+Los tres reordenadores tienen Recall@100 = 0.9039, el de su lista de entrada; la ventaja de cobertura de la fusión es estructural.
 
-Los tres reordenadores tienen Recall@100 = 0.9039, el de su lista de entrada; la ventaja de la fusión es estructural.
+### Verificación con la prueba de permutación
+
+La prueba de permutación pareada ($B=10\,000$) coincide con la prueba $t$ en las 38 comparaciones confirmatorias al nivel $0.05/m$; el detalle está en `results/evaluation/permutacion.csv` y en la tabla A.9.
+
+### Conteos de los análisis descriptivos
+
+- P3: ganancias negativas con CombMNZ, RBC, RRF e ISR: 23, 23, 42 y 27 de 57.
+- P4: añadir BM25 sube Recall@100 en 27 de los 31 pares y baja nDCG@10 en 30.
+- P5: el Recall@100 de BM25 (0.572457) y el de splade-v3 (0.572471) coinciden al redondear en 0.5725, pero no son idénticos.
+- P6: véase E1.
 
 ## Etapa B: BordaFuse por combinación
 

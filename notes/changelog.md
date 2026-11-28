@@ -23,6 +23,11 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-11-27 — Decisiones por intervalos y conteo de consultas de E1
+- **Cambios:** `analysis/decisiones-confirmatorias.py` y `analysis/conteo-consultas-e1.py` nuevos; `analysis/generar-tablas-apendice.py` reescribe las tablas A.5–A.11 del apéndice; `evaluation/significance.py` añade `adjusted_paired_ci` y `supera`; `README.md` y `notes/results.md` describen el protocolo final. Artefactos en `results/evaluation/`: `decisiones.csv`, `permutacion.csv`, `e1_bm25.csv`, `conteos.csv` y `e1_consultas.csv`.
+- **Decisiones:** la tesis decide con el intervalo $t$ al nivel $1-0.05/m$ (E1 2, E2 30, E3 6) y un umbral de 0.01; la prueba de permutación verifica la aproximación normal; Holm/BH quedan como utilidades históricas. El conteo de consultas de E1 se hizo con los *runs* cacheados: 5 092 ganadas, 1 901 perdidas, saldo 3 191. P5: BM25 y splade-v3 no son idénticos en Recall@100 (0.572457 frente a 0.572471).
+- **Estado / pendientes:** no se repitió ninguna corrida; los CSV de `e2_holm*` y `e3_*` se conservan como archivo histórico.
+
 ## 2026-11-16 — Orden y nota del bloque de BordaFuse
 - **Cambios:** `analysis/generar-tablas-apendice.py` ordena el bloque de BordaFuse por nDCG@10 y añade la nota marginal de B2; se regeneró la tabla A.3 de la tesis.
 - **Decisiones:** la nota usa `\rlap` en el margen derecho porque `longtable` no admite `\marginpar`; el pie y la prosa de A.3 explican el orden.

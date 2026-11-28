@@ -102,9 +102,9 @@ truncation of the previous caps.
 ## Statistical Comparison
 
 - Paired two-sided Student's t-test.
-- Paired permutation test.
-- Holm–Bonferroni correction (FWER).
-- Benjamini–Hochberg correction (FDR), as a sensitivity analysis.
+- Paired permutation test, used to verify the normal approximation of the t-interval.
+- Bonferroni simultaneous intervals: level $1-0.05/m$ per experiment (E1 $m=2$, E2 $m=30$, E3 $m=6$) and a practical threshold of 0.01. The final decision layer is `analysis/decisiones-confirmatorias.py`.
+- Holm–Bonferroni and Benjamini–Hochberg wrappers remain in `evaluation/significance.py` as historical utilities; they no longer decide the thesis.
 
 Implemented with `scipy` and `statsmodels`; `evaluation/significance.py` keeps a
 thin wrapper API so the experiment scripts do not depend on their internals.
