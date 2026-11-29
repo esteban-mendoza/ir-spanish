@@ -23,6 +23,16 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-11-29 — Lectura de equivalencia para las comparaciones de E2
+- **Cambios:** `results/evaluation/clasificacion-tres-vias.csv` nuevo; clasifica las 38 comparaciones confirmatorias en supera / es superado / equivalente dentro de ±0.01 / indeterminado usando los intervalos simultáneos ya archivados.
+- **Decisiones:** 21 comparaciones de E2 quedan enteras dentro de ±0.01 y admiten equivalencia práctica; 3 quedan indeterminadas; las 10 de superioridad y las 4 de inferioridad no cambian. La clasificación es idéntica con m=1, 6, 15 y 30.
+- **Estado / pendientes:** la regla de tres vías no se adoptó todavía en la tesis; queda a decisión del usuario y a coordinación con el agente que edita `tesis/`.
+
+## 2026-11-28 — Sensibilidad de las decisiones a Holm y Benjamini–Hochberg
+- **Cambios:** `analysis/sensibilidad-correcciones.py` nuevo y `results/evaluation/sensibilidad-correcciones.csv`; contrasta la regla del intervalo con Holm y BH bajo las familias por experimento (2/30/6) y por métrica (1/15/3), y con el umbral aplicado al margen o al punto.
+- **Decisiones:** con la regla del intervalo ninguna de las 38 comparaciones cambia de decisión; Holm y BH solo añadirían dos «supera» en E2 nDCG@10 (CombMNZ vs. BordaFuse y RBC vs. ISR, Δ≈0.0103) si el 0.01 se aplica al punto en vez del intervalo, y sus IC al 95 % contienen 0.01. El análisis no encuentra ganancia de decisiones al cambiar de corrección.
+- **Estado / pendientes:** `decisiones-confirmatorias.py`, `notes/results.md`, `README.md` y `generar-tablas-apendice.py` siguen con m=2/30/6 y niveles 97.5/99.83/99.17; al pasar a 1/15/3 las 14 decisiones se conservan.
+
 ## 2026-11-27 — Pies de A.5 y A.9 sin el adjetivo de las comparaciones
 - **Cambios:** `analysis/generar-tablas-apendice.py` actualiza los pies de A.5 y A.9 para describir la comparación principal y las 38 comparaciones con prueba de hipótesis.
 - **Decisiones:** no se regeneró el apéndice: el `.tex` difiere del generador en `\begin{table}[H]` y en la nota marginal de B2, y regenerar revertiría esos ajustes; los pies del `.tex` se editaron a mano con el mismo texto.
