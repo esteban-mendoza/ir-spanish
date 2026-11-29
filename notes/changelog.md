@@ -23,10 +23,15 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-11-29 — Decisión de cuatro categorías y sensibilidad al umbral
+- **Cambios:** `analysis/decisiones-confirmatorias.py` pasa a $m=1/15/3$ y clasifica en A/B/E/?; añade `clasificacion-tres-vias.csv` y `sensibilidad-umbral.csv`. `analysis/generar-tablas-apendice.py` actualiza A.5/A.7/A.8/A.9, añade la tabla de sensibilidad y retira A.3/A.6 de la regeneración. `notes/results.md` y `README.md` se alinean.
+- **Decisiones:** el margen primario sigue en 0.01; la regla distingue superioridad, inferioridad, equivalencia práctica e indeterminación; el análisis de sensibilidad cubre 0.005–0.05; las tablas del apéndice usan «Lectura»; la corrección sobre los 15 pares es conservadora.
+- **Estado / pendientes:** scripts ejecutados y CSV regenerados; la tesis compiló (124 páginas, sin referencias indefinidas) y las tablas se revisaron. Commit local `c79ddd8`; sin push. Sin commit de `tesis/` (a petición del usuario).
+
 ## 2026-11-29 — Lectura de equivalencia para las comparaciones de E2
 - **Cambios:** `results/evaluation/clasificacion-tres-vias.csv` nuevo; clasifica las 38 comparaciones confirmatorias en supera / es superado / equivalente dentro de ±0.01 / indeterminado usando los intervalos simultáneos ya archivados.
 - **Decisiones:** 21 comparaciones de E2 quedan enteras dentro de ±0.01 y admiten equivalencia práctica; 3 quedan indeterminadas; las 10 de superioridad y las 4 de inferioridad no cambian. La clasificación es idéntica con m=1, 6, 15 y 30.
-- **Estado / pendientes:** la regla de tres vías no se adoptó todavía en la tesis; queda a decisión del usuario y a coordinación con el agente que edita `tesis/`.
+- **Estado / pendientes:** la regla se adoptó el 2026-11-29; véase la entrada superior.
 
 ## 2026-11-28 — Sensibilidad de las decisiones a Holm y Benjamini–Hochberg
 - **Cambios:** `analysis/sensibilidad-correcciones.py` nuevo y `results/evaluation/sensibilidad-correcciones.csv`; contrasta la regla del intervalo con Holm y BH bajo las familias por experimento (2/30/6) y por métrica (1/15/3), y con el umbral aplicado al margen o al punto.

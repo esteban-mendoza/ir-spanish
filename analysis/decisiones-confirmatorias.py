@@ -1,24 +1,30 @@
 """Capa de decisión de la tesis: intervalos simultáneos y umbral práctico.
 
-La tesis decide con una sola regla (``tesis/capitulos/capitulo4.tex``,
+La tesis decide con una regla de tres vías (``tesis/capitulos/capitulo4.tex``,
 ``sec:metodologia-diseno``): para cada comparación se calcula el intervalo
 $t$ pareado de la diferencia de medias con nivel ``1 - 0.05 / m``, donde la
-familia es el experimento completo con sus dos métricas primarias. Un sistema
-supera a otro si el intervalo queda entero por encima de ``+0.01`` (o entero
-por debajo de ``-0.01`` para la dirección contraria); en cualquier otro caso
-no afirmamos una diferencia.
+familia es el conjunto de comparaciones de una métrica primaria. El intervalo
+se clasifica en cuatro categorías:
+
+- ``A``: entero por encima de ``+0.01``; el primer sistema supera al segundo.
+- ``B``: entero por debajo de ``-0.01``; el segundo sistema supera al primero.
+- ``E``: entero dentro de ``(-0.01, +0.01)``; equivalencia práctica.
+- ``?``: cruza un límite; no afirmamos ni diferencia ni equivalencia.
 
 Este script **no repite ninguna recuperación, fusión ni reordenamiento**.
 Reconstruye el error estándar exacto a partir del estadístico ``t`` (o del
 intervalo del 95 %) que ya está archivado en ``results/evaluation/*.csv`` y
 vuelve a formar el intervalo con el nivel corregido. Es la fuente de las
-tablas confirmatorias de la tesis y de la tabla de verificación con la prueba
-de permutación.
+tablas confirmatorias de la tesis, de la tabla de verificación con la prueba
+de permutación y del análisis de sensibilidad al umbral.
 
 Salidas (en ``results/evaluation/``):
 
 - ``decisiones.csv``: E1 (6 pares x 2 métricas; solo CombMNZ confirmatoria),
-  E2 (15 pares x 2) y E3 (3 pares x 2).
+  E2 (15 pares x 2) y E3 (3 pares x 2), con ``decision`` y ``lectura``.
+- ``clasificacion-tres-vias.csv``: las 38 comparaciones confirmatorias.
+- ``sensibilidad-umbral.csv``: las 38 comparaciones para cada umbral de
+  ``THRESHOLDS``.
 - ``permutacion.csv``: 38 comparaciones confirmatorias con el valor $p$ de la
   prueba $t$ y el de la prueba de permutación al nivel ``0.05 / m``.
 - ``e1_bm25.csv``: los 31 pares de añadir ``BM25`` con CombMNZ.
@@ -40,8 +46,19 @@ ALPHA = 0.05
 THRESHOLD = 0.01
 N_QUERIES = 170_055
 
-# Familia = experimento completo con las dos métricas primarias.
-M = {"E1": 2, "E2": 30, "E3": 6}
+# Familia = comparaciones de una métrica primaria.
+M = {"E1": 1, "E2": 15, "E3": 3}
+
+# Márgenes del análisis de sensibilidad; 0.01 es el primario.
+THRESHOLDS = (0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.05)
+
+LECTURA = {
+    "A": "supera",
+    "B": "es_superado",
+    "E": "equivalente",
+    "?": "indeterminado",
+    "": "",
+}
 
 E1_ORDER = ("CombMNZ", "RBC", "RRF", "Condorcet", "BordaFuse", "ISR")
 E2_ORDER = ("CombMNZ", "RBC", "RRF", "Condorcet", "BordaFuse", "ISR")
@@ -116,13 +133,19 @@ def adjusted_interval(row: dict[str, str], m: int) -> tuple[float, float]:
     return diff - half, diff + half
 
 
-def decision(low: float, high: float) -> str:
-    """'A' si el primer sistema supera, 'B' si lo hace el segundo, '-' si no."""
-    if low > THRESHOLD:
+def classify(low: float, high: float, threshold: float = THRESHOLD) -> str:
+    """Clasifica el intervalo en A/B/E/? con el margen indicado."""
+    if low > threshold:
         return "A"
-    if high < -THRESHOLD:
+    if high < -threshold:
         return "B"
-    return "-"
+    if low > -threshold and high < threshold:
+        return "E"
+    return "?"
+
+
+def lectura(decision: str) -> str:
+    return LECTURA[decision]
 
 
 def level(m: int) -> float:
@@ -144,7 +167,7 @@ def row_decision(row: dict[str, str], sign: int, m: int) -> tuple[float, float, 
     n = int(float(row["n_queries"]))
     half = _quantile(1.0 - (ALPHA / m) / 2.0, n - 1) * se
     low, high = diff - half, diff + half
-    return diff, low, high, decision(low, high)
+    return diff, low, high, classify(low, high)
 
 
 def e1_rows() -> list[dict[str, object]]:
@@ -172,7 +195,7 @@ def e1_rows() -> list[dict[str, object]]:
         if confirmatory:
             diff = float(principal["diff"])
             low, high = adjusted_interval(principal, M["E1"])
-            ndcg_decision = decision(low, high)
+            ndcg_decision = classify(low, high)
         else:
             diff = ndcg_delta
             low = high = ""
@@ -188,6 +211,7 @@ def e1_rows() -> list[dict[str, object]]:
                 "ci_low": low,
                 "ci_high": high,
                 "decision": ndcg_decision,
+                "lectura": lectura(ndcg_decision),
                 "confirmatoria": confirmatory,
             }
         )
@@ -197,7 +221,7 @@ def e1_rows() -> list[dict[str, object]]:
         diff = float(row["diff"])
         if confirmatory:
             low, high = adjusted_interval(row, M["E1"])
-            recall_decision = decision(low, high)
+            recall_decision = classify(low, high)
         else:
             low = high = ""
             recall_decision = ""
@@ -212,6 +236,7 @@ def e1_rows() -> list[dict[str, object]]:
                 "ci_low": low,
                 "ci_high": high,
                 "decision": recall_decision,
+                "lectura": lectura(recall_decision),
                 "confirmatoria": confirmatory,
             }
         )
@@ -242,6 +267,7 @@ def e2_rows() -> list[dict[str, object]]:
                         "ci_low": low,
                         "ci_high": high,
                         "decision": verdict,
+                        "lectura": lectura(verdict),
                         "confirmatoria": True,
                     }
                 )
@@ -270,6 +296,7 @@ def e3_rows() -> list[dict[str, object]]:
                     "ci_low": low,
                     "ci_high": high,
                     "decision": verdict,
+                    "lectura": lectura(verdict),
                     "confirmatoria": True,
                 }
             )
@@ -334,6 +361,30 @@ def permutation_rows() -> list[dict[str, object]]:
 
     for row in out:
         row["coincide"] = (row["p_t"] <= row["alpha"]) == (row["p_perm"] <= row["alpha"])
+    return out
+
+
+def sensitivity_rows(decisions: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Reclasifica los intervalos primarios con cada margen de ``THRESHOLDS``."""
+    out: list[dict[str, object]] = []
+    for threshold in THRESHOLDS:
+        for row in decisions:
+            if not row["confirmatoria"]:
+                continue
+            code = classify(float(row["ci_low"]), float(row["ci_high"]), threshold)
+            out.append(
+                {
+                    "threshold": threshold,
+                    "experiment": row["experiment"],
+                    "comparison": row["comparison"],
+                    "metric": row["metric"],
+                    "diff": row["diff"],
+                    "ci_low": row["ci_low"],
+                    "ci_high": row["ci_high"],
+                    "decision": code,
+                    "lectura": lectura(code),
+                }
+            )
     return out
 
 
@@ -439,16 +490,6 @@ def fmt(value: object, digits: int = 4) -> str:
 
 
 def check(decisions: list[dict[str, object]], permutation: list[dict[str, object]]) -> None:
-    def verdict(experiment: str, comparison: str, metric: str) -> str:
-        for row in decisions:
-            if (
-                row["experiment"] == experiment
-                and row["comparison"] == comparison
-                and row["metric"] == metric
-            ):
-                return str(row["decision"])
-        raise SystemExit(f"Falta {experiment} {comparison} {metric}")
-
     expected = {
         ("E1", "CombMNZ vs. jina-v5-small", "nDCG@10"): "A",
         ("E1", "CombMNZ vs. jina-v5-small", "Recall@100"): "A",
@@ -465,28 +506,54 @@ def check(decisions: list[dict[str, object]], permutation: list[dict[str, object
         ("E3", "Fusión vs. jina-reranker-v3", "Recall@100"): "A",
         ("E3", "Fusión vs. jina-colbert-v2", "Recall@100"): "A",
     }
+    expected_q = {
+        ("E2", "CombMNZ vs. Condorcet", "nDCG@10"),
+        ("E2", "CombMNZ vs. BordaFuse", "nDCG@10"),
+        ("E2", "RBC vs. ISR", "nDCG@10"),
+    }
+    by_key = {
+        (row["experiment"], row["comparison"], row["metric"]): row
+        for row in decisions
+        if row["confirmatoria"]
+    }
+    if len(by_key) != 38:
+        raise SystemExit(f"Se esperaban 38 comparaciones confirmatorias y hay {len(by_key)}")
     for key, value in expected.items():
-        got = verdict(*key)
+        got = str(by_key[key]["decision"])
         if got != value:
             raise SystemExit(f"Decisión inesperada en {key}: {got} != {value}")
+    for key in expected_q:
+        got = str(by_key[key]["decision"])
+        if got != "?":
+            raise SystemExit(f"Se esperaba indeterminado en {key}: {got}")
+    for key, row in by_key.items():
+        code = str(row["decision"])
+        if code in {"A", "B"}:
+            if key not in expected:
+                raise SystemExit(f"Superioridad no prevista en {key}: {code}")
+        elif code == "E":
+            if key[0] != "E2":
+                raise SystemExit(f"Equivalencia no prevista en {key}")
+        elif code == "?":
+            if key not in expected_q:
+                raise SystemExit(f"Indeterminado no previsto en {key}")
+        else:
+            raise SystemExit(f"Clasificación no reconocida en {key}: {code}")
 
-    # Cualquier otro par confirmatorio debe quedar en «no afirmamos».
-    for row in decisions:
-        if not row["confirmatoria"]:
-            continue
-        key = (row["experiment"], row["comparison"], row["metric"])
-        if key not in expected and row["decision"] != "-":
-            raise SystemExit(f"Decisión no prevista en {key}: {row['decision']}")
+    codes = [str(row["decision"]) for row in by_key.values()]
+    if codes.count("A") != 10 or codes.count("B") != 4 or codes.count("E") != 21 or codes.count("?") != 3:
+        raise SystemExit(f"Conteos inesperados: A={codes.count('A')}, B={codes.count('B')}, E={codes.count('E')}, ?={codes.count('?')}")
 
     disagree = [row for row in permutation if not row["coincide"]]
     if disagree:
         raise SystemExit(f"La permutación no coincide en {len(disagree)} comparaciones")
-    print(f"Comprobaciones: {len(expected)} decisiones y {len(permutation)} permutaciones correctas")
+    print(f"Comprobaciones: 38 comparaciones (10 A, 4 B, 21 E, 3 ?) y 38 permutaciones correctas")
 
 
 def main() -> None:
     decisions = e1_rows() + e2_rows() + e3_rows()
     permutation = permutation_rows()
+    sensitivity = sensitivity_rows(decisions)
     bm25 = bm25_rows()
     stats_counts = counts(bm25)
 
@@ -505,7 +572,41 @@ def main() -> None:
             "ci_low",
             "ci_high",
             "decision",
+            "lectura",
             "confirmatoria",
+        ],
+    )
+    write_csv(
+        "clasificacion-tres-vias.csv",
+        [
+            {
+                "experiment": row["experiment"],
+                "metric": row["metric"],
+                "comparison": row["comparison"],
+                "diff": row["diff"],
+                "ci_low": row["ci_low"],
+                "ci_high": row["ci_high"],
+                "clase": row["decision"],
+                "lectura": row["lectura"],
+            }
+            for row in decisions
+            if row["confirmatoria"]
+        ],
+        ["experiment", "metric", "comparison", "diff", "ci_low", "ci_high", "clase", "lectura"],
+    )
+    write_csv(
+        "sensibilidad-umbral.csv",
+        sensitivity,
+        [
+            "threshold",
+            "experiment",
+            "metric",
+            "comparison",
+            "diff",
+            "ci_low",
+            "ci_high",
+            "decision",
+            "lectura",
         ],
     )
     write_csv(
@@ -528,7 +629,16 @@ def main() -> None:
         print(
             f"  {row['experiment']} {row['comparison']:<40} {row['metric']:<11} "
             f"Δ={fmt(row['diff'], digits)} IC=[{fmt(row['ci_low'], digits)}, "
-            f"{fmt(row['ci_high'], digits)}] decisión={row['decision']}"
+            f"{fmt(row['ci_high'], digits)}] {row['lectura']}"
+        )
+
+    print("\nSensibilidad al umbral")
+    for threshold in THRESHOLDS:
+        subset = [row for row in sensitivity if row["threshold"] == threshold]
+        codes = [str(row["decision"]) for row in subset]
+        print(
+            f"  {threshold:<6} A={codes.count('A'):2d} B={codes.count('B'):2d} "
+            f"E={codes.count('E'):2d} ?={codes.count('?'):2d}"
         )
 
     print("\nConteos")
