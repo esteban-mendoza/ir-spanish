@@ -23,6 +23,11 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-12-04 — Etiquetas nuevas en las figuras del experimento 5
+- **Cambios:** `analysis/rbo_gain_category_figure.py` usa las categorías BM25–splade-v3, BM25–denso, splade-v3–denso y denso–denso; se regeneraron `analysis/figures/rbo-ganancia-categorias-ndcg.pdf` y `-recall.pdf`.
+- **Decisiones:** los coeficientes no cambian; el panel BM25–splade-v3 sigue sin correlación por RBO constante.
+- **Estado / pendientes:** figuras copiadas a `tesis/figuras/`; sin commit.
+
 ## 2026-11-29 — Decisión de cuatro categorías y sensibilidad al umbral
 - **Cambios:** `analysis/decisiones-confirmatorias.py` pasa a $m=1/15/3$ y clasifica en A/B/E/?; añade `clasificacion-tres-vias.csv` y `sensibilidad-umbral.csv`. `analysis/generar-tablas-apendice.py` actualiza A.5/A.7/A.8/A.9, añade la tabla de sensibilidad y retira A.3/A.6 de la regeneración. `notes/results.md` y `README.md` se alinean.
 - **Decisiones:** el margen primario sigue en 0.01; la regla distingue superioridad, inferioridad, equivalencia práctica e indeterminación; el análisis de sensibilidad cubre 0.005–0.05; las tablas del apéndice usan «Lectura»; la corrección sobre los 15 pares es conservadora.

@@ -1,8 +1,8 @@
 """Figures of fusion gain against RBO, split by pair category (Experiment 5).
 
 The unit is the fusion combination, as in ``analysis/rbo_gain.py``.  For each
-combination and each category of member pair (lexical--sparse, lexical--dense,
-sparse--dense, dense--dense) the horizontal axis is the mean RBO of *only* the
+combination and each category of member pair (BM25--splade-v3, BM25--dense,
+splade-v3--dense, dense--dense) the horizontal axis is the mean RBO of *only* the
 pairs of that category inside the combination; the vertical axis is the gain of
 the fusion over its best member, which does not change.  A combination
 contributes one point to every category it contains.
@@ -13,9 +13,9 @@ models in the combination, with the same white-to-blue scale as the other
 figures of the experiment.  Every panel carries the Pearson coefficient of its
 scatter.
 
-The lexical models are BM25, the sparse model is SPLADE-v3 and the dense models
-are qwen3-0.6b, e5-large, bge-m3 and jina-v5-small.  The lexical--sparse
-category has a single pair (BM25--SPLADE), so its RBO is constant across the
+The lexical models are BM25 and SPLADE-v3, and the dense models are qwen3-0.6b,
+e5-large, bge-m3 and jina-v5-small.  The BM25--splade-v3 category has a single
+pair, so its RBO is constant across the
 sixteen combinations that contain it and no correlation can be computed.
 
 Typography follows ``analysis/rbo_gain_figure.py``: Latin Modern Roman (the body
@@ -57,9 +57,9 @@ FAMILY = {
 }
 
 CATEGORIES = (
-    ("lex", "sparse", "léxico–disperso"),
-    ("lex", "dense", "léxico–denso"),
-    ("sparse", "dense", "disperso–denso"),
+    ("lex", "sparse", "BM25–splade-v3"),
+    ("lex", "dense", "BM25–denso"),
+    ("sparse", "dense", "splade-v3–denso"),
     ("dense", "dense", "denso–denso"),
 )
 
