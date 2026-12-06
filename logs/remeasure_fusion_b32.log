@@ -1,0 +1,61 @@
+22:59:53 | INFO | Loading faiss with AVX512 support.
+22:59:53 | INFO | Successfully loaded faiss with AVX512 support.
+23:01:26 | INFO | Loaded retrieval_run.lz4 (500/500 queries)
+23:02:52 | INFO | Loaded retrieval_run.lz4 (500/500 queries)
+23:04:17 | INFO | Loaded retrieval_run.lz4 (500/500 queries)
+23:04:18 | INFO | Fusion prepared for 500 queries
+fusion queries 500 threads 1 cpus 32
+{"rep": 1, "batch1_median_ms": 1.8991075, "batch1_mean_ms": 6.560035340000001, "batch1_qps": 152.43820317589933, "batch32_loop_seconds": 0.965030552, "batch32_loop_mean_ms": 1.930061104, "batch32_loop_qps": 518.1183113464785, "batch32_orig_seconds": 9.716558053, "batch32_orig_mean_ms": 19.433116106, "batch32_orig_qps": 51.458551194023315}
+{"rep": 2, "batch1_median_ms": 1.8913975, "batch1_mean_ms": 1.921276078, "batch1_qps": 520.4874049340035, "batch32_loop_seconds": 0.953296931, "batch32_loop_mean_ms": 1.906593862, "batch32_loop_qps": 524.4955519530566, "batch32_orig_seconds": 9.683836795, "batch32_orig_mean_ms": 19.36767359, "batch32_orig_qps": 51.63242737198568}
+{"rep": 3, "batch1_median_ms": 1.9011675000000001, "batch1_mean_ms": 1.9208192160000002, "batch1_qps": 520.6112015489124, "batch32_loop_seconds": 0.949986576, "batch32_loop_mean_ms": 1.899973152, "batch32_loop_qps": 526.3232266978897, "batch32_orig_seconds": 9.679141797, "batch32_orig_mean_ms": 19.358283594, "batch32_orig_qps": 51.65747237580221}
+WROTE results/efficiency/remeasure_fusion_batch32.json
+{
+  "n_queries": 500,
+  "n_reps": 3,
+  "threads": "1",
+  "cpus": 32,
+  "reps": [
+    {
+      "rep": 1,
+      "batch1_median_ms": 1.8991075,
+      "batch1_mean_ms": 6.560035340000001,
+      "batch1_qps": 152.43820317589933,
+      "batch32_loop_seconds": 0.965030552,
+      "batch32_loop_mean_ms": 1.930061104,
+      "batch32_loop_qps": 518.1183113464785,
+      "batch32_orig_seconds": 9.716558053,
+      "batch32_orig_mean_ms": 19.433116106,
+      "batch32_orig_qps": 51.458551194023315
+    },
+    {
+      "rep": 2,
+      "batch1_median_ms": 1.8913975,
+      "batch1_mean_ms": 1.921276078,
+      "batch1_qps": 520.4874049340035,
+      "batch32_loop_seconds": 0.953296931,
+      "batch32_loop_mean_ms": 1.906593862,
+      "batch32_loop_qps": 524.4955519530566,
+      "batch32_orig_seconds": 9.683836795,
+      "batch32_orig_mean_ms": 19.36767359,
+      "batch32_orig_qps": 51.63242737198568
+    },
+    {
+      "rep": 3,
+      "batch1_median_ms": 1.9011675000000001,
+      "batch1_mean_ms": 1.9208192160000002,
+      "batch1_qps": 520.6112015489124,
+      "batch32_loop_seconds": 0.949986576,
+      "batch32_loop_mean_ms": 1.899973152,
+      "batch32_loop_qps": 526.3232266978897,
+      "batch32_orig_seconds": 9.679141797,
+      "batch32_orig_mean_ms": 19.358283594,
+      "batch32_orig_qps": 51.65747237580221
+    }
+  ],
+  "batch1_median_ms": 1.8991075,
+  "batch1_mean_ms": 1.921276078,
+  "batch32_loop_mean_ms": 1.906593862,
+  "batch32_loop_qps": 524.4955519530566,
+  "batch32_orig_mean_ms": 19.36767359,
+  "batch32_orig_qps": 51.63242737198568
+}

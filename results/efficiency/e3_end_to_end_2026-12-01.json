@@ -1,0 +1,83 @@
+{
+  "measured": {
+    "fusion_batch1_median_ms": 1.8991075,
+    "fusion_batch1_qps_median": 520.4874049340035,
+    "fusion_batch32_loop_mean_ms": 1.906593862,
+    "fusion_batch32_loop_qps": 524.4955519530566,
+    "fusion_batch32_original_mean_ms": 19.36767359,
+    "fusion_batch32_original_qps": 51.63242737198568,
+    "fusion_assembly_and_fuse_ms": 9.706559250000002,
+    "search_14m": {
+      "one_index_batch1_ms": 42.34669878692999,
+      "three_indexes_batch1_ms": 127.09025088078376,
+      "one_index_batch32_ms": 2.1987853072125603,
+      "three_indexes_batch32_ms": 6.923619389280607
+    },
+    "memory_fit": {
+      "2m": 3575.6666666666665,
+      "4m": 5533.666666666667,
+      "fit_intercept": 1617.666666666666,
+      "fit_slope_per_million": 979.0000000000002,
+      "14m": 15370.422727666668,
+      "gib_per_gpu": 15.01017844498698,
+      "gib_two_gpus": 30.02035688997396
+    },
+    "query_encoding_batch32_ms": {
+      "e5": 0.696040938,
+      "bge": 0.58800515,
+      "jina": 1.12271535
+    }
+  },
+  "throughput": {
+    "batch1_ratio_fusion_over_reranker": {
+      "bge": 1249.268001557869,
+      "jina": 434.92327867520567,
+      "colbert": 471.42621735906505
+    },
+    "batch32_ratio_fusion_over_reranker": {
+      "bge": 470.457596543967,
+      "jina": 439.2848678393574,
+      "colbert": 476.283510781595
+    },
+    "batch1_relative_reranker_over_fusion": {
+      "bge": 0.0008004687535044318,
+      "jina": 0.002299256096491412,
+      "colbert": 0.0021212227134969524
+    },
+    "batch32_relative_reranker_over_fusion": {
+      "bge": 0.0021255900794165286,
+      "jina": 0.0022764271506062693,
+      "colbert": 0.0020995897975954934
+    }
+  },
+  "end_to_end": {
+    "interactive": {
+      "fusion": 194.32681013078377,
+      "bge": 2351.9991517869303,
+      "jina": 864.63399328693,
+      "colbert": 918.86864678693
+    },
+    "interactive_ratio_over_fusion": {
+      "bge": 12.10331786027884,
+      "jina": 4.449380879071824,
+      "colbert": 4.728470797048141
+    },
+    "batch32": {
+      "fusion": 11.240213251280606,
+      "bge": 900.2930665592125,
+      "jina": 840.8593333492128,
+      "colbert": 911.4007188852125
+    },
+    "batch32_ratio_over_fusion": {
+      "bge": 80.09572829560342,
+      "jina": 74.80812993057877,
+      "colbert": 81.08393484272871
+    }
+  },
+  "memory_gib": {
+    "per_index_per_gpu": 15.01017844498698,
+    "one_index_two_gpus": 30.02035688997396,
+    "three_indexes_total": 45.030535334960945,
+    "three_indexes_per_gpu": 45.030535334960945
+  }
+}
