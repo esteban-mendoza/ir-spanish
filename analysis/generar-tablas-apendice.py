@@ -1,18 +1,19 @@
 """Genera las tablas de resultados del apéndice A de la tesis.
 
 Lee los artefactos de ``results/`` y reescribe solo los bloques
-marcados de ``../tesis/apendices/resultados.tex``: A.4 (contrastes del
-experimento 1), A.5 (15 pares del experimento 2), A.6 (contrastes del
-experimento 3), A.7 (verificación con permutación) y A.8 (sensibilidad al
-umbral). Las tablas A.1--A.3 y A.9--A.10 se mantienen a mano o con el
-generador de RBO. La tabla A.3 no se regenera para conservar la nota marginal
-de B2.
+marcados de ``../tesis/apendices/resultados.tex``: los 15 pares del
+experimento 2 (``tab:ap-e2``), la verificación con permutación
+(``tab:ap-permutacion``), la sensibilidad al umbral (``tab:ap-sensibilidad``)
+y las dos tablas de RBO (``tab:ap-rbo-ndcg`` y ``tab:ap-rbo-recall``). Las
+demás tablas del apéndice se mantienen a mano; la tabla de fusiones no se
+regenera para conservar la nota marginal de B2.
 
 Uso (desde ``ir-spanish/``)::
 
     python3 analysis/generar-tablas-apendice.py
 
-Los marcadores son ``% >>> TABLA-A5`` y ``% <<< TABLA-A5`` (y los análogos).
+Los marcadores son ``% >>> TABLA-A7``, ``TABLA-A9``, ``TABLA-SENSIBILIDAD``,
+``TABLA-A10`` y ``TABLA-A11``, con sus análogos de cierre.
 El script no toca la prosa ni las tablas estáticas.
 """
 
@@ -81,10 +82,6 @@ def fp(value: float | str, digits: int = 4, sign: bool = False) -> str:
 
 def fci(low: str, high: str, digits: int = 4) -> str:
     return f"$[{fp(low, digits)}, {fp(high, digits)}]$"
-
-
-def fdelta(value: float | str, digits: int = 4) -> str:
-    return f"${fp(value, digits, sign=True)}$"
 
 
 def ftime(value: float | str) -> str:
@@ -200,48 +197,6 @@ def flectura(value: str) -> str:
     return LECTURA[value]
 
 
-def table_a5() -> str:
-    rows = read_decisiones("E1")
-    if len(rows) != 12:
-        raise SystemExit(f"E1: se esperaban 12 filas y hay {len(rows)}")
-    lines = [
-        r"\begin{table}",
-        r"\centering",
-        r"\small",
-        r"\setlength{\tabcolsep}{4pt}",
-        r"\begin{tabular}{@{}l r c c@{}}",
-        r"\toprule",
-        r"Fusión & $\Delta$ & IC 95\,\% & Lectura \\",
-        r"\midrule",
-    ]
-    for metric, label in (("nDCG@10", "nDCG@10"), ("Recall@100", "Recall@100")):
-        lines.append(rf"\multicolumn{{4}}{{@{{}}l}}{{\textbf{{{label}}}}}\\")
-        lines.append(r"\midrule")
-        for name in ("CombMNZ", "RBC", "RRF", "Condorcet", "BordaFuse", "ISR"):
-            row = next(
-                item
-                for item in rows
-                if item["metric"] == metric and item["comparison"].startswith(f"{name} vs.")
-            )
-            delta = fdelta(row["diff"])
-            if row["confirmatoria"] == "True":
-                ci = fci(row["ci_low"], row["ci_high"])
-                verdict = flectura(row["decision"])
-            else:
-                ci = "---"
-                verdict = "---"
-            lines.append(f"{name} & {delta} & {ci} & {verdict} \\\\")
-        lines.append(r"\midrule")
-    lines[-1] = r"\bottomrule"
-    lines += [
-        r"\end{tabular}",
-        r"\caption{Diferencias pareadas de nDCG@10 y Recall@100 de las seis fusiones frente a \mbox{\cod{jina-v5-small}} sobre las 170\,055 consultas de prueba. $\Delta$ es la diferencia entre la fusión y \mbox{\cod{jina-v5-small}}, calculada con las medias sin redondear. Solo la comparación principal (CombMNZ) lleva intervalo y lectura: su intervalo es al 95\,\% ($m=1$) y la lectura clasifica el intervalo en «supera», «es superado», «equivalente» dentro de $\pm0.01$ o «indeterminado» si cruza un límite. Las otras cinco filas son descriptivas y reportan solo $\Delta$. Reportamos cuatro decimales.}",
-        r"\label{tab:ap-e1}",
-        r"\end{table}",
-    ]
-    return "\n".join(lines)
-
-
 def table_a7() -> str:
     rows = read_decisiones("E2")
     if len(rows) != 30:
@@ -274,44 +229,6 @@ def table_a7() -> str:
         r"\end{tabular}",
         r"\caption{Contrastes pareados de los seis algoritmos de fusión sobre los tres modelos densos \mbox{\cod{e5-large}}, \mbox{\cod{bge-m3}} y \mbox{\cod{jina-v5-small}}, en las dos métricas primarias. $\Delta$ es la diferencia entre el primer algoritmo y el segundo; ordenamos los pares por el nDCG@10 de la \cref{tab:resultados-e1} y normalizamos el signo y los extremos del intervalo cuando el par aparece en el orden inverso. Los intervalos son al 99.67\,\% ($m=15$: 15 pares por métrica). La columna «Lectura» se aplica al primer algoritmo del par: «supera» si el intervalo queda entero por encima de 0.01, «es superado» si queda entero por debajo de $-0.01$, «equivalente» si queda entero dentro de $\pm0.01$ e «indeterminado» si cruza un límite. Reportamos cinco decimales porque las diferencias son del orden de $10^{-4}$.}",
         r"\label{tab:ap-e2}",
-        r"\end{table}",
-    ]
-    return "\n".join(lines)
-
-
-def table_a8() -> str:
-    rows = read_decisiones("E3")
-    if len(rows) != 6:
-        raise SystemExit(f"E3: se esperaban 6 filas y hay {len(rows)}")
-    lines = [
-        r"\begin{table}",
-        r"\centering",
-        r"\small",
-        r"\setlength{\tabcolsep}{4pt}",
-        r"\begin{tabular}{@{}l r c c@{}}",
-        r"\toprule",
-        r"Comparación & $\Delta$ & IC 98.33\,\% & Lectura \\",
-        r"\midrule",
-    ]
-    for metric, label in (("nDCG@10", "nDCG@10"), ("Recall@100", "Recall@100")):
-        lines.append(rf"\multicolumn{{4}}{{@{{}}l}}{{\textbf{{{label}}}}}\\")
-        lines.append(r"\midrule")
-        for row in rows:
-            if row["metric"] != metric:
-                continue
-            reranker = row["comparison"].split(" vs. ", 1)[1]
-            comparison = f"Fusión vs. \\mbox{{\\cod{{{reranker}}}}}"
-            lines.append(
-                f"{comparison} & {fdelta(row['diff'])} & "
-                f"{fci(row['ci_low'], row['ci_high'])} & "
-                f"{flectura(row['decision'])} \\\\"
-            )
-        lines.append(r"\midrule")
-    lines[-1] = r"\bottomrule"
-    lines += [
-        r"\end{tabular}",
-        r"\caption{Contrastes pareados de la fusión de referencia frente a los tres reordenadores, en las dos métricas primarias. $\Delta$ es la diferencia entre la fusión y el reordenador; los intervalos son al 98.33\,\% ($m=3$: tres comparaciones por métrica). La columna «Lectura» se aplica a la fusión: «supera» si el intervalo queda entero por encima de 0.01, «es superado» si queda entero por debajo de $-0.01$, «equivalente» si queda entero dentro de $\pm0.01$ e «indeterminado» si cruza un límite. En Recall@100 las tres filas coinciden porque los reordenadores comparten la lista de entrada. En nDCG@10, los intervalos de las dos primeras filas quedan enteros por debajo de $-0.01$, de modo que los reordenadores superan a la fusión. Los valores medios están en la \cref{tab:ap-reranking}.}",
-        r"\label{tab:ap-e3}",
         r"\end{table}",
     ]
     return "\n".join(lines)
@@ -454,9 +371,7 @@ def rbo_block(metric: str, caption_title: str, table_label: str, caption_metric:
 
 def main() -> None:
     text = TARGET.read_text(encoding="utf-8")
-    text = replace_block(text, "TABLA-A5", table_a5())
     text = replace_block(text, "TABLA-A7", table_a7())
-    text = replace_block(text, "TABLA-A8", table_a8())
     text = replace_block(text, "TABLA-A9", table_a9())
     text = replace_block(text, "TABLA-SENSIBILIDAD", table_sensibilidad())
     text = replace_block(
@@ -471,10 +386,9 @@ def main() -> None:
     )
     TARGET.write_text(text, encoding="utf-8")
     print("Tablas regeneradas:")
-    print("  A.4 E1 6 fusiones x 2 métricas")
-    print("  A.5 15 pares x 2 métricas; A.6 3 comparaciones x 2 métricas")
-    print("  A.7 38 comparaciones de permutación; A.8 sensibilidad al umbral")
-    print("  A.9 y A.10 57 combinaciones cada una")
+    print("  tab:ap-e2 15 pares x 2 métricas")
+    print("  tab:ap-permutacion 38 comparaciones; tab:ap-sensibilidad al umbral")
+    print("  tab:ap-rbo-ndcg y tab:ap-rbo-recall 57 combinaciones cada una")
 
 
 if __name__ == "__main__":

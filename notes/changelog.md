@@ -23,6 +23,12 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-12-15 — Tablas retiradas del apéndice A
+
+- **Cambios:** `analysis/generar-tablas-apendice.py` deja de generar `tab:ap-e1` y `tab:ap-e3` y retira sus funciones; conserva las tablas del experimento 2, permutación, sensibilidad y RBO, y actualiza docstring y mensajes.
+- **Decisiones:** la tesis retira esas dos tablas por duplicar datos del capítulo 5; el generador mantiene solo las tablas que siguen en el apéndice.
+- **Estado:** commit y push realizados; sin ejecutar el generador.
+
 ## 2026-12-04 — Etiquetas nuevas en las figuras del experimento 5
 - **Cambios:** `analysis/rbo_gain_category_figure.py` usa las categorías BM25–splade-v3, BM25–denso, splade-v3–denso y denso–denso; se regeneraron `analysis/figures/rbo-ganancia-categorias-ndcg.pdf` y `-recall.pdf`.
 - **Decisiones:** los coeficientes no cambian; el panel BM25–splade-v3 sigue sin correlación por RBO constante.
