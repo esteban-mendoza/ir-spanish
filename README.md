@@ -189,3 +189,13 @@ conda install -c <channel> <package>
 ```bash
 conda remove -n ir-messirve --all -y
 ```
+
+## License
+
+Code, notebooks, figures and documentation in this repository are licensed under
+[CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/), the same
+license as the thesis. See [`LICENSE`](LICENSE) for the full legal text. The
+Latin Modern font in `analysis/fonts/` is distributed under the
+[GUST Font License](analysis/fonts/GUST-FONT-LICENSE.txt). Datasets and model
+weights used in the experiments are not part of this repository and keep their
+own licenses.

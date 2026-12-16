@@ -23,6 +23,12 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-12-15 — Licencia del repositorio
+
+- **Cambios:** `LICENSE` nuevo con el aviso de alcance y el texto legal de CC BY-NC-ND 4.0; `README.md` añade la sección «License».
+- **Decisiones:** se usa la misma licencia que la tesis; la fuente de `analysis/fonts/` y los datos y modelos externos conservan sus licencias.
+- **Estado:** commit y push realizados.
+
 ## 2026-12-15 — Tablas retiradas del apéndice A
 
 - **Cambios:** `analysis/generar-tablas-apendice.py` deja de generar `tab:ap-e1` y `tab:ap-e3` y retira sus funciones; conserva las tablas del experimento 2, permutación, sensibilidad y RBO, y actualiza docstring y mensajes.
