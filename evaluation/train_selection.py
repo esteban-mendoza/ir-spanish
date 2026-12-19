@@ -307,13 +307,13 @@ def parse_args() -> argparse.Namespace:
         "--sweep",
         type=Path,
         default=None,
-        help="CSV from the 57-subset sweep (default: <out-dir>/sweep/results.csv).",
+        help="CSV from the 57-subset sweep (default: <out-dir>/sweep_all/results.csv).",
     )
     parser.add_argument(
         "--algorithm-check",
         type=Path,
         default=None,
-        help="CSV from the four-algorithm check (default: <out-dir>/algorithm_check/results.csv).",
+        help="CSV from the six-algorithm check (default: <out-dir>/algorithm_check_six/results.csv).",
     )
     return parser.parse_args()
 
@@ -321,8 +321,8 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     out_dir = args.out_dir.resolve()
-    sweep_path = args.sweep or out_dir / "sweep" / "results.csv"
-    algorithm_path = args.algorithm_check or out_dir / "algorithm_check" / "results.csv"
+    sweep_path = args.sweep or out_dir / "sweep_all" / "results.csv"
+    algorithm_path = args.algorithm_check or out_dir / "algorithm_check_six" / "results.csv"
 
     models = MODELS
     if args.models.strip():

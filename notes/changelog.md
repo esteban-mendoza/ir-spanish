@@ -23,6 +23,12 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-12-19 — Limpieza de artefactos obsoletos
+
+- **Cambios:** se podan los logs de corridas superadas; se eliminan resultados históricos (`results/evaluation/e2_bh*` y `e3*`, pilotos de eficiencia y codificación, `results/train_pilot/sweep` y `algorithm_check`), las notas de incidencia, plan de contexto máximo y notas iniciales, y figuras y cuaderno sin uso; `notes/results.md`, `README.md`, `scripts/cmds.sh` y los valores por omisión de `evaluation/train_selection.py` se ajustan a las rutas vigentes.
+- **Decisiones:** se conservan los resultados que alimentan la tesis y solo los logs que documentan los límites de memoria de la etapa B; lo eliminado queda en el historial de git.
+- **Estado / pendientes:** commit y push realizados; sin pendientes.
+
 ## 2026-12-15 — Licencia del repositorio
 
 - **Cambios:** `LICENSE` nuevo con el aviso de alcance y el texto legal de CC BY-NC-ND 4.0; `README.md` añade la sección «License».

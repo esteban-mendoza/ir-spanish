@@ -65,8 +65,8 @@ The rerankers use their native maximum context: 8,192 tokens combined for
 `bge-reranker-v2-m3`, 8,192 per document for `jina-reranker-v3` (inside its
 shared 131k-token window) and 8,192 per document for `jina-colbert-v2`. The
 32-token ColBERT query budget is a query-expansion setting, not a context
-limit. See `notes/plan-contexto-maximo.md` for the rerun plan and the measured
-truncation of the previous caps.
+limit. The measured truncation of the previous caps is in
+`results/reranker_context/truncation.md`.
 
 ## Rank Fusion Algorithms
 
@@ -143,7 +143,7 @@ RBO is implemented in `evaluation/rbo.py` using the MIT-licensed `ranked-overlap
 
 ## Logs and results
 
-Each run writes its log to `logs/` and its outputs to `results/`. Both directories are versioned: commit them with the code that produced them so the run can be audited. If they grow too large, prune them in a separate commit; don't leave them out of git from the start.
+Each run writes its log to `logs/` and its outputs to `results/`. Both directories are versioned: commit them with the code that produced them so the run can be audited. If they grow too large, prune them in a separate commit; don't leave them out of git from the start. Only run logs that support a claim not captured by `results/` are kept; currently these are the memory-limit records for Stage B (B2/B3).
 
 ## Setup
 

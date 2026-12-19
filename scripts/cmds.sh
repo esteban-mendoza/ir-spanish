@@ -22,8 +22,7 @@ cd /home/jmendoza/ir-spanish && nohup /home/jmendoza/miniconda3/envs/proyecto/bi
 cd /home/jmendoza/ir-spanish && nohup /home/jmendoza/miniconda3/envs/proyecto/bin/python -m rerankers.fuse > logs/fuse-w-borda.log 2>&1 &
 
 # Check logs in real-time
-tail -f /home/jmendoza/ir-spanish/logs/fuse-reranker-combnz-2-3.log
-tail -f /home/jmendoza/ir-spanish/logs/efficiency_run.log
+tail -f /home/jmendoza/ir-spanish/logs/<corrida>.log
 
 # TeX-related commands
 brew install --cask basictex

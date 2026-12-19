@@ -237,7 +237,7 @@ En la **segunda etapa**, la fusión es **dos o tres órdenes de magnitud más ba
 
 La razón de throughput del lote 1 no coincide exactamente con la inversa de la razón de latencia mediana porque el throughput usa la media de las latencias y es más sensible a valores atípicos. Por eso la comparación principal es la mediana y el p95; el throughput se reporta como complemento. La memoria también importa: `bge-reranker-v2-m3` reserva 5 832 MiB de VRAM y la fusión de seis listas con BordaFuse no cabe en 125 GiB (B2), mientras que B3, con cinco, queda al límite.
 
-Archivos: `results/efficiency/summary.csv`, `summary.json`, `summary.md`, `raw/` y `metadata/`; log en `logs/efficiency_maxctx_run.log`. La corrida anterior (512/300) quedó archivada en `results/efficiency/prev_context512_300/`.
+Archivos: `results/efficiency/summary.csv`, `summary.json`, `summary.md`, `raw/` y `metadata/`.
 
 ## E3: primera etapa (codificación de consultas)
 
@@ -253,7 +253,7 @@ Costo adicional de los dos recuperadores extra (e5 + bge): **27.96 ms/consulta e
 
 Es una **cota inferior** de la primera etapa: no incluye la búsqueda en los índices ni el costo de almacenar y mantener tres índices. Con esa cota, el costo de la fusión queda en ~59.4 ms/consulta (lote 1) o ~23.8 ms (lote 32) frente a 847–2 280 ms de los rerankers. La ventaja relativa baja de 1 216× a ~39× en el caso más desfavorable, pero sigue siendo de varias veces. Para el costo total habría que medir la búsqueda en los índices; no está incluida.
 
-Archivos: `results/first_stage/summary.csv`, `summary.json`, `summary.md`, `e5.json`, `bge.json`, `jina.json`, `e5_batch1.csv`, `bge_batch1.csv`, `jina_batch1.csv`; log en `logs/first_stage.log`.
+Archivos: `results/first_stage/summary.csv`, `summary.json`, `summary.md`, `e5.json`, `bge.json`, `jina.json`, `e5_batch1.csv`, `bge_batch1.csv`, `jina_batch1.csv`.
 
 ## E3: codificación de documentos e índices
 
@@ -271,7 +271,7 @@ La codificación de consultas de esta misma sesión dio 14.80 ms (`e5-large`), 1
 
 La codificación de documentos es un costo **fuera de línea**: no se suma al costo por consulta. La medición se hizo en una GPU; la producción usó dos, pero no medimos el escalamiento a dos GPU.
 
-Archivos: `results/encoding_cost/summary.{json,csv,md}`, `sample.json`, `docs/`, `query/`, `index/` y `raw/`; logs en `logs/encoding_cost.log` y `logs/encoding_cost_auto.log`.
+Archivos: `results/encoding_cost/summary.{json,csv,md}`, `sample.json`, `docs/`, `query/`, `index/` y `raw/`.
 
 ## Índices y almacenamiento
 
@@ -304,7 +304,7 @@ donde 980 MiB por millón coincide con el tamaño teórico de la mitad `float16`
 
 RSS del proceso durante la construcción: 20.9–22.0 GiB con 2 M y 33.2–34.0 GiB con 4 M; durante la búsqueda baja a 10.5–10.6 GiB. La memoria de los índices en GPU **no se libera entre construcciones** (3 708 → 7 210 → 10 714), que es el supuesto del argumento de viabilidad.
 
-Archivos: `results/scaled_efficiency/memtrace_{2000000,4000000}.csv`, `scale_{2000000,4000000}.json`; log en `logs/scaled_efficiency.log`.
+Archivos: `results/scaled_efficiency/memtrace_{2000000,4000000}.csv`, `scale_{2000000,4000000}.json`.
 
 ### Comparación de cómputo de extremo a extremo (extrapolada a 14 M)
 
