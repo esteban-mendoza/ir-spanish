@@ -73,39 +73,35 @@ Las consultas tienen 25--28 tokens como máximo, así que los topes de 32 (ColBE
 
 ## Dos métricas primarias: decisión de tres vías y umbral práctico (2026-11-29)
 
-La tesis decide con el intervalo $t$ pareado de $\mu_A-\mu_B$ al nivel $1-0.05/m$, con una familia por métrica primaria ($m=1$ en E1, $m=15$ en E2 y $m=3$ en E3), y un margen práctico de 0.01. Cada intervalo se clasifica en cuatro categorías: «supera», «es superado», «equivalente» dentro de $\pm0.01$ o «indeterminado» si cruza un límite. La regla sigue el marco de equivalencia de Sakai (2025); el margen se justifica con tres anclas y se analiza su sensibilidad en `results/evaluation/sensibilidad-umbral.csv`. La capa que produce estos números es `analysis/decisiones-confirmatorias.py`, que lee los CSV de `results/evaluation/` sin repetir ninguna corrida. Las tablas del apéndice se regeneran con `analysis/generar-tablas-apendice.py`.
+La tesis decide con el intervalo $t$ pareado de $\mu_A-\mu_B$ al nivel $1-0.05/m$, con una familia por experimento en las dos métricas primarias ($m=2$ en E1, $m=30$ en E2 y $m=6$ en E3), y un margen práctico de 0.01. Cada intervalo se clasifica en cuatro categorías: «supera», «es superado», «equivalente» dentro de $\pm0.01$ o «indeterminado» si cruza un límite. La regla sigue el marco de equivalencia de Sakai (2025); el margen se justifica con tres anclas y se analiza su sensibilidad en `results/evaluation/sensibilidad-umbral.csv`. La capa que produce estos números es `analysis/decisiones-confirmatorias.py`, que lee los CSV de `results/evaluation/` sin repetir ninguna corrida. Las tablas del apéndice se regeneran con `analysis/generar-tablas-apendice.py`.
 
 ### E1: la fusión de referencia frente a jina-v5-small
 
-| comparación | métrica | Δ | IC 95 % | lectura |
+| comparación | métrica | Δ | IC 97.5 % | lectura |
 | --- | --- | ---: | --- | --- |
-| CombMNZ vs. jina-v5-small | nDCG@10 | +0.0402 | [0.0391, 0.0413] | la fusión supera |
-| CombMNZ vs. jina-v5-small | Recall@100 | +0.0192 | [0.0183, 0.0202] | la fusión supera |
+| CombMNZ vs. jina-v5-small | nDCG@10 | +0.0402 | [0.0390, 0.0415] | la fusión supera |
+| CombMNZ vs. jina-v5-small | Recall@100 | +0.0192 | [0.0181, 0.0203] | la fusión supera |
 
 Las otras cinco fusiones frente a jina-v5-small son descriptivas: en nDCG@10 van de +0.0268 (ISR) a +0.0402 (CombMNZ); en Recall@100, de −0.0120 (Condorcet) a +0.0195 (RRF y BordaFuse). En consultas con un solo relevante, la fusión recupera el documento en 5 092 consultas en las que jina-v5-small no lo recupera y lo pierde en 1 901: un saldo de 3 191.
 
 ### E2: los seis algoritmos sobre los tres modelos densos
 
-En nDCG@10, CombMNZ supera a ISR (Δ = +0.01346, IC al 99.67 % [+0.01244, +0.01448]); once pares son equivalentes dentro de ±0.01 y tres quedan indeterminados: CombMNZ–Condorcet (0.00952, [0.00859, 0.01046]), CombMNZ–BordaFuse (0.01030, [0.00951, 0.01109]) y RBC–ISR (0.01029, [0.00928, 0.01130]). En Recall@100, los cinco algoritmos distintos de Condorcet son equivalentes entre sí, y todos superan a Condorcet (diferencias de 0.02873 a 0.03155). El detalle de los 15 pares está en `results/evaluation/decisiones.csv`, en `clasificacion-tres-vias.csv` y en la tabla A.5 del apéndice.
+En nDCG@10, CombMNZ supera a ISR (Δ = +0.01346, IC al 99.83 % [+0.01237, +0.01455]); once pares son equivalentes dentro de ±0.01 y tres quedan indeterminados: CombMNZ–Condorcet (0.00952, [0.00852, 0.01052]), CombMNZ–BordaFuse (0.01030, [0.00946, 0.01115]) y RBC–ISR (0.01029, [0.00921, 0.01137]). En Recall@100, los cinco algoritmos distintos de Condorcet son equivalentes entre sí, y todos superan a Condorcet (diferencias de 0.02873 a 0.03155). El detalle de los 15 pares está en `results/evaluation/decisiones.csv`, en `clasificacion-tres-vias.csv` y en la tabla A.6 del apéndice.
 
 ### E3: la fusión frente a los reordenadores
 
-| comparación | métrica | Δ | IC 98.33 % | lectura |
+| comparación | métrica | Δ | IC 99.17 % | lectura |
 | --- | --- | ---: | --- | --- |
-| Fusión vs. bge-reranker-v2-m3 | nDCG@10 | −0.0254 | [−0.0270, −0.0237] | supera el reordenador |
-| Fusión vs. jina-reranker-v3 | nDCG@10 | −0.0275 | [−0.0291, −0.0259] | supera el reordenador |
-| Fusión vs. jina-colbert-v2 | nDCG@10 | +0.0497 | [0.0479, 0.0515] | supera la fusión |
-| Fusión vs. los tres | Recall@100 | +0.0192 | [0.0180, 0.0204] | supera la fusión |
+| Fusión vs. bge-reranker-v2-m3 | nDCG@10 | −0.0254 | [−0.0272, −0.0236] | supera el reordenador |
+| Fusión vs. jina-reranker-v3 | nDCG@10 | −0.0275 | [−0.0293, −0.0258] | supera el reordenador |
+| Fusión vs. jina-colbert-v2 | nDCG@10 | +0.0497 | [0.0477, 0.0517] | supera la fusión |
+| Fusión vs. los tres | Recall@100 | +0.0192 | [0.0179, 0.0205] | supera la fusión |
 
 Los tres reordenadores tienen Recall@100 = 0.9039, el de su lista de entrada; la ventaja de cobertura de la fusión es estructural.
 
-### Verificación con la prueba de permutación
-
-La prueba de permutación pareada ($B=10\,000$) coincide con la prueba $t$ en las 38 comparaciones confirmatorias al nivel $0.05/m$; el detalle está en `results/evaluation/permutacion.csv` y en la tabla A.7. La permutación verifica la hipótesis de ausencia de diferencia; la equivalencia se lee del intervalo simultáneo.
-
 ### Sensibilidad al umbral
 
-La clasificación de las 38 comparaciones para márgenes de 0.005 a 0.05 está en `results/evaluation/sensibilidad-umbral.csv` y en la tabla A.8. Al 0.02, la superioridad de E2 en nDCG@10 desaparece y las cuatro superioridades de Recall@100 de E1/E3 quedan indeterminadas; al 0.005 aparecen diecisiete superioridades. El margen de 0.01 es el primario.
+La clasificación de las 38 comparaciones para márgenes de 0.005 a 0.05 está en `results/evaluation/sensibilidad-umbral.csv` y en la tabla A.7. Al 0.02, la superioridad de E2 en nDCG@10 pasa a equivalencia y las cuatro superioridades de Recall@100 de E1/E3 quedan indeterminadas; al 0.005 aparecen diecisiete superioridades. El margen de 0.01 es el primario.
 
 ### Conteos de los análisis descriptivos
 

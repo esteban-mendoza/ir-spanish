@@ -23,6 +23,12 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-12-21 — Familia de hipótesis por experimento
+
+- **Cambios:** `analysis/decisiones-confirmatorias.py` pasa a $m=2/30/6$ y regenera `decisiones.csv`, `clasificacion-tres-vias.csv`, `sensibilidad-umbral.csv` y `permutacion.csv`; `analysis/generar-tablas-apendice.py` deja de generar `TABLA-A9` y actualiza A.7 y la sensibilidad; `analysis/sensibilidad-correcciones.py` usa la familia por experimento; `notes/results.md` y `README.md` se alinean.
+- **Decisiones:** las 38 categorías y los conteos no cambian; la tabla de sensibilidad solo cambia en el margen 0.03 (2 supera, 31 equivalencias, 5 indeterminadas, 0 inferioridades). La prueba de permutación y su código siguen en el repositorio sin usarse en la tesis.
+- **Estado / pendientes:** sin commit ni push; el caché de *runs* por consulta no está en este equipo y la capa estadística se reconstruyó con los CSV de evaluación.
+
 ## 2026-12-19 — Limpieza de artefactos obsoletos
 
 - **Cambios:** se podan los logs de corridas superadas; se eliminan resultados históricos (`results/evaluation/e2_bh*` y `e3*`, pilotos de eficiencia y codificación, `results/train_pilot/sweep` y `algorithm_check`), las notas de incidencia, plan de contexto máximo y notas iniciales, y figuras y cuaderno sin uso; `notes/results.md`, `README.md`, `scripts/cmds.sh` y los valores por omisión de `evaluation/train_selection.py` se ajustan a las rutas vigentes.

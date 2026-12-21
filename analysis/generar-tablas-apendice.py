@@ -2,18 +2,19 @@
 
 Lee los artefactos de ``results/`` y reescribe solo los bloques
 marcados de ``../tesis/apendices/resultados.tex``: los 15 pares del
-experimento 2 (``tab:ap-e2``), la verificación con permutación
-(``tab:ap-permutacion``), la sensibilidad al umbral (``tab:ap-sensibilidad``)
-y las dos tablas de RBO (``tab:ap-rbo-ndcg`` y ``tab:ap-rbo-recall``). Las
-demás tablas del apéndice se mantienen a mano; la tabla de fusiones no se
-regenera para conservar la nota marginal de B2.
+experimento 2 (``tab:ap-e2``), la sensibilidad al margen
+(``tab:ap-sensibilidad``) y las dos tablas de RBO (``tab:ap-rbo-ndcg`` y
+``tab:ap-rbo-recall``). Las demás tablas del apéndice se mantienen a mano;
+la tabla de fusiones no se regenera para conservar la nota marginal de B2.
+La función ``table_a9`` y las funciones de la prueba de permutación siguen
+en el repositorio, pero ya no forman parte de la generación de la tesis.
 
 Uso (desde ``ir-spanish/``)::
 
     python3 analysis/generar-tablas-apendice.py
 
-Los marcadores son ``% >>> TABLA-A7``, ``TABLA-A9``, ``TABLA-SENSIBILIDAD``,
-``TABLA-A10`` y ``TABLA-A11``, con sus análogos de cierre.
+Los marcadores son ``% >>> TABLA-A7``, ``TABLA-SENSIBILIDAD``, ``TABLA-A10``
+y ``TABLA-A11``, con sus análogos de cierre.
 El script no toca la prosa ni las tablas estáticas.
 """
 
@@ -202,13 +203,13 @@ def table_a7() -> str:
     if len(rows) != 30:
         raise SystemExit(f"E2: se esperaban 30 filas y hay {len(rows)}")
     lines = [
-        r"\begin{table}",
+        r"\begin{table}[H]",
         r"\centering",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{3pt}",
         r"\begin{tabular}{@{}l r c c@{}}",
         r"\toprule",
-        r"Par & $\Delta$ & IC 99.67\,\% & Lectura \\",
+        r"Par & $\Delta$ & IC 99.83\,\% & Categoría \\",
         r"\midrule",
     ]
     for metric, label in (("nDCG@10", "nDCG@10"), ("Recall@100", "Recall@100")):
@@ -227,7 +228,7 @@ def table_a7() -> str:
     lines[-1] = r"\bottomrule"
     lines += [
         r"\end{tabular}",
-        r"\caption{Contrastes pareados de los seis algoritmos de fusión sobre los tres modelos densos \mbox{\cod{e5-large}}, \mbox{\cod{bge-m3}} y \mbox{\cod{jina-v5-small}}, en las dos métricas primarias. $\Delta$ es la diferencia entre el primer algoritmo y el segundo; ordenamos los pares por el nDCG@10 de la \cref{tab:resultados-e1} y normalizamos el signo y los extremos del intervalo cuando el par aparece en el orden inverso. Los intervalos son al 99.67\,\% ($m=15$: 15 pares por métrica). La columna «Lectura» se aplica al primer algoritmo del par: «supera» si el intervalo queda entero por encima de 0.01, «es superado» si queda entero por debajo de $-0.01$, «equivalente» si queda entero dentro de $\pm0.01$ e «indeterminado» si cruza un límite. Reportamos cinco decimales porque las diferencias son del orden de $10^{-4}$.}",
+        r"\caption[Contrastes del experimento 2]{Contrastes pareados de los seis algoritmos de fusión sobre los tres modelos densos, en el orden de nDCG@10 de la \cref{tab:resultados-e1}; $\Delta$ es el primer algoritmo menos el segundo. Los intervalos son al 99.83\,\% ($m=30$).}",
         r"\label{tab:ap-e2}",
         r"\end{table}",
     ]
@@ -243,7 +244,7 @@ def table_sensibilidad() -> str:
         r"\small",
         r"\begin{tabular}{@{}r r r r r@{}}",
         r"\toprule",
-        r"Umbral & Supera & Equivalente & Indeterminado & Es superado \\",
+        r"Margen & Supera & Equivalente & Indeterminado & Es superado \\",
         r"\midrule",
     ]
     for threshold in thresholds:
@@ -258,7 +259,7 @@ def table_sensibilidad() -> str:
     lines += [
         r"\bottomrule",
         r"\end{tabular}",
-        r"\caption{Clasificación de las 38 comparaciones confirmatorias para distintos márgenes prácticos. El margen de 0.01 es el primario; los demás son análisis de sensibilidad. «Supera» y «es superado» usan el intervalo simultáneo al nivel $1-0.05/m$; «equivalente» exige que el intervalo quede entero dentro del margen correspondiente; «indeterminado» indica que el intervalo cruza un límite.}",
+        r"\caption[Sensibilidad al margen práctico]{Clasificación de las 38 comparaciones para distintos márgenes prácticos. El margen de 0.01 es el primario; los demás son análisis de sensibilidad.}",
         r"\label{tab:ap-sensibilidad}",
         r"\end{table}",
     ]
@@ -372,7 +373,6 @@ def rbo_block(metric: str, caption_title: str, table_label: str, caption_metric:
 def main() -> None:
     text = TARGET.read_text(encoding="utf-8")
     text = replace_block(text, "TABLA-A7", table_a7())
-    text = replace_block(text, "TABLA-A9", table_a9())
     text = replace_block(text, "TABLA-SENSIBILIDAD", table_sensibilidad())
     text = replace_block(
         text,
@@ -387,7 +387,7 @@ def main() -> None:
     TARGET.write_text(text, encoding="utf-8")
     print("Tablas regeneradas:")
     print("  tab:ap-e2 15 pares x 2 métricas")
-    print("  tab:ap-permutacion 38 comparaciones; tab:ap-sensibilidad al umbral")
+    print("  tab:ap-sensibilidad al margen")
     print("  tab:ap-rbo-ndcg y tab:ap-rbo-recall 57 combinaciones cada una")
 
 

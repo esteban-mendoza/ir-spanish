@@ -2,11 +2,8 @@
 
 Compara, para cada experimento y cada métrica primaria, la decisión de la
 tesis (intervalo $t$ al nivel ``1 - 0.05/m`` con umbral práctico de 0.01)
-con las decisiones que producirían Holm--Bonferroni y Benjamini--Hochberg,
-bajo dos definiciones de familia:
-
-- ``experimento``: la familia reúne las dos métricas (m = 2, 30 y 6).
-- ``metrica``: una familia por métrica primaria (m = 1, 15 y 3).
+con las decisiones que producirían Holm--Bonferroni y Benjamini--Hochberg.
+La familia reúne las dos métricas (m = 2, 30 y 6).
 
 Para Holm y BH se evalúan dos formas de incorporar el umbral de 0.01:
 
@@ -40,7 +37,6 @@ E2_ORDER = ("CombMNZ", "RBC", "RRF", "Condorcet", "BordaFuse", "ISR")
 
 FAMILY_SIZES = {
     "experimento": {"E1": 2, "E2": 30, "E3": 6},
-    "metrica": {"E1": 1, "E2": 15, "E3": 3},
 }
 
 
@@ -291,7 +287,7 @@ def write_csv(rows: list[dict[str, object]], tables: dict[str, dict[tuple[str, s
         writer.writeheader()
         for row in rows:
             key = (str(row["experiment"]), str(row["metric"]), str(row["comparison"]))
-            d = tables["metrica"][key]
+            d = tables["experimento"][key]
             labels = ("tesis", "holm_cero", "bh_cero", "holm_margen", "bh_margen")
             writer.writerow(
                 {

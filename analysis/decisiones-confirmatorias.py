@@ -3,8 +3,9 @@
 La tesis decide con una regla de tres vías (``tesis/capitulos/capitulo4.tex``,
 ``sec:metodologia-diseno``): para cada comparación se calcula el intervalo
 $t$ pareado de la diferencia de medias con nivel ``1 - 0.05 / m``, donde la
-familia es el conjunto de comparaciones de una métrica primaria. El intervalo
-se clasifica en cuatro categorías:
+familia reúne todas las comparaciones con prueba de hipótesis de un
+experimento en las dos métricas primarias. El intervalo se clasifica en
+cuatro categorías:
 
 - ``A``: entero por encima de ``+0.01``; el primer sistema supera al segundo.
 - ``B``: entero por debajo de ``-0.01``; el segundo sistema supera al primero.
@@ -15,8 +16,8 @@ Este script **no repite ninguna recuperación, fusión ni reordenamiento**.
 Reconstruye el error estándar exacto a partir del estadístico ``t`` (o del
 intervalo del 95 %) que ya está archivado en ``results/evaluation/*.csv`` y
 vuelve a formar el intervalo con el nivel corregido. Es la fuente de las
-tablas confirmatorias de la tesis, de la tabla de verificación con la prueba
-de permutación y del análisis de sensibilidad al umbral.
+tablas confirmatorias de la tesis y del análisis de sensibilidad al umbral;
+conserva además la prueba de permutación, que la tesis ya no reporta.
 
 Salidas (en ``results/evaluation/``):
 
@@ -26,7 +27,8 @@ Salidas (en ``results/evaluation/``):
 - ``sensibilidad-umbral.csv``: las 38 comparaciones para cada umbral de
   ``THRESHOLDS``.
 - ``permutacion.csv``: 38 comparaciones confirmatorias con el valor $p$ de la
-  prueba $t$ y el de la prueba de permutación al nivel ``0.05 / m``.
+  prueba $t$ y el de la prueba de permutación al nivel ``0.05 / m``; se
+  conserva en el repositorio, pero la tesis no la usa.
 - ``e1_bm25.csv``: los 31 pares de añadir ``BM25`` con CombMNZ.
 - ``conteos.csv``: conteos de ganancias (P3), pares de BM25 (P4) y el
   Recall@100 de ``BM25`` y ``splade-v3`` (P5).
@@ -46,8 +48,9 @@ ALPHA = 0.05
 THRESHOLD = 0.01
 N_QUERIES = 170_055
 
-# Familia = comparaciones de una métrica primaria.
-M = {"E1": 1, "E2": 15, "E3": 3}
+# Familia = comparaciones con prueba de hipótesis de un experimento en las dos
+# métricas primarias.
+M = {"E1": 2, "E2": 30, "E3": 6}
 
 # Márgenes del análisis de sensibilidad; 0.01 es el primario.
 THRESHOLDS = (0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.05)

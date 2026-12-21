@@ -101,9 +101,8 @@ limit. The measured truncation of the previous caps is in
 
 ## Statistical Comparison
 
-- Paired two-sided Student's t-test.
-- Paired permutation test, used to verify the normal approximation of the t-interval.
-- Bonferroni simultaneous intervals: level $1-0.05/m$ per primary metric (E1 $m=1$, E2 $m=15$, E3 $m=3$) and a practical margin of 0.01. Each interval is classified as superiority, inferiority, practical equivalence within $\pm0.01$, or indeterminate. The margin is justified with three anchors (1,701 queries; 1.96 %/1.11 % relative; 4--20 times the minimum detectable effect) and a sensitivity analysis from 0.005 to 0.05. The final decision layer is `analysis/decisiones-confirmatorias.py`.
+- Paired two-sided Student's t-test. The paired permutation test code remains available, but the thesis no longer reports it.
+- Bonferroni simultaneous intervals: level $1-0.05/m$ per experiment across both primary metrics (E1 $m=2$, E2 $m=30$, E3 $m=6$) and a practical margin of 0.01. Each interval is classified as superiority, inferiority, practical equivalence within $\pm0.01$, or indeterminate. The margin is justified with three anchors (1,701 queries; 1.96 %/1.11 % relative; 4--20 times the minimum detectable effect) and a sensitivity analysis from 0.005 to 0.05. The final decision layer is `analysis/decisiones-confirmatorias.py`.
 - Holm–Bonferroni and Benjamini–Hochberg wrappers remain in `evaluation/significance.py` as historical utilities; they no longer decide the thesis.
 
 Implemented with `scipy` and `statsmodels`; `evaluation/significance.py` keeps a
