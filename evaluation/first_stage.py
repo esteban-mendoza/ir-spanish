@@ -33,6 +33,7 @@ from evaluation.measurement import (
     N_WARMUP,
     summarize_batch_means,
     summarize_latencies,
+    validate_complete_batches,
 )
 from utils.observability import log_ram_usage
 
@@ -321,6 +322,7 @@ def aggregate() -> None:
             for index in sorted(common_batches)
         ]
         batch_sizes = [batch["n_queries"] for batch in batches]
+        validate_complete_batches(batch_sizes, N_MEASURE, BATCH_SIZE)
         batch32_summary = summarize_batch_means(batch_latencies, batch_sizes)
 
         rows.append(
@@ -420,6 +422,10 @@ def aggregate() -> None:
 
 
 def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)s | %(message)s",
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=MODELS)
     parser.add_argument("--batch", default=f"1,{BATCH_SIZE}")

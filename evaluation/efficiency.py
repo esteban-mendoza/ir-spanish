@@ -1409,6 +1409,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)s | %(message)s",
+    )
     args = build_parser().parse_args()
     if args.mode == "pilot":
         pilot(args)
