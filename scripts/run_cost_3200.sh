@@ -12,7 +12,7 @@ run_stage() {
   name="$1"
   shift
   printf '[%s] Inicio %s: %s\n' "$(date --iso-8601=seconds)" "$name" "$*"
-  "$@" > "$LOGDIR/cost_3200_${name}.log" 2>&1
+  "$@" >> "$LOGDIR/cost_3200_${name}.log" 2>&1
   printf '[%s] Fin %s\n' "$(date --iso-8601=seconds)" "$name"
 }
 

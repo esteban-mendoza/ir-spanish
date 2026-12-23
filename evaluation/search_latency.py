@@ -270,6 +270,16 @@ def aggregate(n_reps: int) -> None:
     scales = {}
     for path in sorted(OUT_DIR.glob("scale_*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
+        if int(data["n_reps"]) != n_reps:
+            raise SystemExit(
+                f"La escala {data['n_docs']} tiene {data['n_reps']} repeticiones; "
+                f"se esperaban {n_reps}"
+            )
+        if int(data["n_queries"]) != N_MEASURE:
+            raise SystemExit(
+                f"La escala {data['n_docs']} tiene {data['n_queries']} consultas; "
+                f"se esperaban {N_MEASURE}"
+            )
         scales[int(data["n_docs"])] = data
     if not {2_000_000, 4_000_000} <= set(scales):
         raise SystemExit("Faltan las mediciones de 2 y 4 millones de documentos")

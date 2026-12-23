@@ -44,6 +44,7 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 from ranx import Run, fuse
 
 from evaluation.measurement import (
+    BATCH_SIZE,
     N_MEASURE,
     N_WARMUP,
     SEED,
@@ -1108,8 +1109,16 @@ def _scenario_summary(
     ]
     if not entries:
         return None
+    if len(entries) != N_REPS:
+        raise SystemExit(
+            f"{system} tiene {len(entries)} repeticiones completas; se esperaban {N_REPS}"
+        )
     if len({entry["n"] for entry in entries}) != 1:
         raise SystemExit(f"Los tamaños de muestra de {system} no coinciden")
+    if int(entries[0]["n"]) != N_MEASURE:
+        raise SystemExit(
+            f"{system} midió {entries[0]['n']} consultas; se esperaban {N_MEASURE}"
+        )
 
     result: dict[str, float | int | None] = {
         "n_reps": len(entries),
@@ -1132,6 +1141,11 @@ def _scenario_summary(
             }
         )
     else:
+        if int(entries[0]["n_batches"]) != N_MEASURE // BATCH_SIZE:
+            raise SystemExit(
+                f"{system} tiene {entries[0]['n_batches']} lotes; "
+                f"se esperaban {N_MEASURE // BATCH_SIZE}"
+            )
         result.update(
             {
                 "n_batches": int(entries[0]["n_batches"]),
