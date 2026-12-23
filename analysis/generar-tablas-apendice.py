@@ -228,7 +228,7 @@ def table_a7() -> str:
     lines[-1] = r"\bottomrule"
     lines += [
         r"\end{tabular}",
-        r"\caption[Contrastes del experimento 2]{Contrastes pareados de los seis algoritmos de fusión sobre los tres modelos densos, en el orden de nDCG@10 de la \cref{tab:resultados-e1}; $\Delta$ es el primer algoritmo menos el segundo. Los intervalos son al 99.83\,\% ($m=30$).}",
+        r"\caption[Contrastes del experimento 2]{Contrastes pareados de los seis algoritmos de fusión sobre los tres modelos densos, en el orden de nDCG@10 de la \cref{tab:resultados-algoritmos}; $\Delta$ es el primer algoritmo menos el segundo. Los intervalos son al 99.83\,\% ($m=30$).}",
         r"\label{tab:ap-e2}",
         r"\end{table}",
     ]

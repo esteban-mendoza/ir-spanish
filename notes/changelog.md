@@ -23,6 +23,11 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-12-22 — Remisión de la tabla de contrastes del apéndice
+
+- **Cambios:** `analysis/generar-tablas-apendice.py` actualiza el pie de `tab:ap-e2` para remitir el orden de nDCG@10 de los algoritmos a `tab:resultados-algoritmos`.
+- **Decisiones:** la tabla del experimento 1 deja de contener las filas de los algoritmos y conserva solo la comparación principal.
+
 ## 2026-12-21 — Familia de hipótesis por experimento
 
 - **Cambios:** `analysis/decisiones-confirmatorias.py` pasa a $m=2/30/6$ y regenera `decisiones.csv`, `clasificacion-tres-vias.csv`, `sensibilidad-umbral.csv` y `permutacion.csv`; `analysis/generar-tablas-apendice.py` deja de generar `TABLA-A9` y actualiza A.7 y la sensibilidad; `analysis/sensibilidad-correcciones.py` usa la familia por experimento; `notes/results.md` y `README.md` se alinean.
