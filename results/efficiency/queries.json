@@ -1,0 +1,8 @@
+{
+  "seed": 42,
+  "n_measure": 3200,
+  "n_warmup": 50,
+  "eligible_queries": 170055,
+  "measure_sha256": "22112fe5b8c34600af13b6b4a62c0d4393b744b3fba777ab1db88bc8d1b3cc39",
+  "warmup_sha256": "4555483d9565b4702ac81541ecaaa3a279325ee87dd4b0dd31e513f56d9f2f5f"
+}
