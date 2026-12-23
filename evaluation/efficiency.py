@@ -22,9 +22,9 @@ from __future__ import annotations
 import argparse
 import csv
 import gc
+import hashlib
 import json
 import logging
-import math
 import os
 import random
 import resource
@@ -43,6 +43,14 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 from ranx import Run, fuse
 
+from evaluation.measurement import (
+    N_MEASURE,
+    N_WARMUP,
+    SEED,
+    summarize_batch_means,
+    summarize_latencies,
+    validate_complete_batches,
+)
 from rerankers import context
 from utils import cache, data, retrieval
 
@@ -51,15 +59,11 @@ log = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CACHE_DIR = Path.home() / ".cache" / "messirve_embeddings"
 OUT_DIR = REPO_ROOT / "results" / "efficiency"
-RAW_DIR = OUT_DIR / "raw"
-META_DIR = OUT_DIR / "metadata"
 QUERIES_PATH = OUT_DIR / "queries.csv"
+QUERY_SAMPLE_META = OUT_DIR / "queries.json"
 DOC_LOOKUP_PATH = CACHE_DIR / "efficiency" / "doc_lookup.json"
 
-N_MEASURE = 500
-N_WARMUP = 50
 N_REPS = 3
-SEED = 42
 TOP_K = 100
 
 SYSTEMS = ("fusion", "bge", "jina-v3", "colbert")
@@ -129,6 +133,27 @@ def _rss_mib() -> float:
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
 
 
+def _rss_current_mib() -> float:
+    """Tamaño residente actual del proceso, en MiB."""
+    try:
+        with open("/proc/self/status", encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) / 1024.0
+    except OSError:
+        pass
+    return float(_rss_mib())
+
+
+def _reset_rss_peak() -> None:
+    """Reinicia el máximo de RSS del proceso cuando el núcleo lo permite."""
+    try:
+        with open("/proc/self/clear_refs", "w", encoding="ascii") as handle:
+            handle.write("5\n")
+    except OSError:
+        pass
+
+
 def _cuda_index(device: str) -> int:
     if not device.startswith("cuda"):
         return 0
@@ -154,11 +179,35 @@ def _gpu_peak_mib(device: str) -> tuple[float, float]:
     return allocated, reserved
 
 
+def _gpu_current_mib(device: str) -> tuple[float, float]:
+    if not device.startswith("cuda"):
+        return 0.0, 0.0
+    import torch
+
+    index = _cuda_index(device)
+    allocated = torch.cuda.memory_allocated(index) / (1024**2)
+    reserved = torch.cuda.memory_reserved(index) / (1024**2)
+    return allocated, reserved
+
+
 def _sync(device: str) -> None:
     if device.startswith("cuda"):
         import torch
 
         torch.cuda.synchronize(_cuda_index(device))
+
+
+def _scenario_dir(batch_size: int) -> Path:
+    return OUT_DIR / f"batch{int(batch_size)}"
+
+
+def _timed_call(device: str, function):
+    """Ejecuta una llamada completa y devuelve su resultado y pared en ms."""
+    _sync(device)
+    started = time.perf_counter_ns()
+    result = function()
+    _sync(device)
+    return result, (time.perf_counter_ns() - started) / 1e6
 
 
 def _top_docs(run_dict: dict[str, dict[str, float]], query_id: str, k: int = TOP_K) -> list[str]:
@@ -216,11 +265,21 @@ def _load_query_map() -> dict[str, str]:
     return query_map
 
 
-def ensure_queries(seed: int = SEED) -> None:
-    """Create the fixed 500 + 50 query sample once.
+def _run_query_ids(path: Path) -> set[str]:
+    run = retrieval.load_run(path)
+    query_ids = set(run.to_dict())
+    del run
+    gc.collect()
+    return query_ids
 
-    The pilot uses a prefix of the same sample, so running the pilot first does
-    not change the queries used by the full benchmark.
+
+def ensure_queries(seed: int = SEED) -> None:
+    """Create the fixed 3200 + 50 eligible query sample once.
+
+    The sample must have lists for all first-stage inputs of the fusion and
+    for the top-100 candidate list that feeds the rerankers.  The pilot uses a
+    prefix of the same measurement sample, so it does not change the full
+    benchmark's queries.
     """
     n_measure, n_warmup = N_MEASURE, N_WARMUP
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -229,16 +288,22 @@ def ensure_queries(seed: int = SEED) -> None:
             rows = list(csv.DictReader(handle))
         measured = sum(1 for row in rows if row["split"] == "measure")
         warmup = sum(1 for row in rows if row["split"] == "warmup")
-        if measured >= n_measure and warmup >= n_warmup:
+        if measured == n_measure and warmup == n_warmup:
             log.info("Reusing %s (%d measure, %d warmup)", QUERIES_PATH, measured, warmup)
             return
 
     query_map = _load_query_map()
+    eligible = set(query_map)
+    input_paths = {_fusion_run_path(model) for model in FUSION_MODELS}
+    input_paths.add(_jina_run_path())
+    for path in sorted(input_paths):
+        eligible &= _run_query_ids(path)
+
     rng = random.Random(seed)
-    all_ids = sorted(query_map)
+    all_ids = sorted(eligible)
     needed = n_measure + n_warmup
     if needed > len(all_ids):
-        raise SystemExit(f"Not enough queries: {len(all_ids)} < {needed}")
+        raise SystemExit(f"Not enough eligible queries: {len(all_ids)} < {needed}")
     sample = rng.sample(all_ids, needed)
     warmup_ids, measure_ids = sample[:n_warmup], sample[n_warmup:]
 
@@ -256,6 +321,26 @@ def ensure_queries(seed: int = SEED) -> None:
                         "n_chars": len(text),
                     }
                 )
+    QUERY_SAMPLE_META.write_text(
+        json.dumps(
+            {
+                "seed": seed,
+                "n_measure": len(measure_ids),
+                "n_warmup": len(warmup_ids),
+                "eligible_queries": len(all_ids),
+                "measure_sha256": hashlib.sha256(
+                    "\n".join(measure_ids).encode("utf-8")
+                ).hexdigest(),
+                "warmup_sha256": hashlib.sha256(
+                    "\n".join(warmup_ids).encode("utf-8")
+                ).hexdigest(),
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     log.info("Wrote %s (%d measure, %d warmup)", QUERIES_PATH, len(measure_ids), len(warmup_ids))
 
 
@@ -296,10 +381,6 @@ class FusionSystem:
                 Run({query_id: run_dict[query_id]}, name=model[0])
                 for model, run_dict in zip(FUSION_MODELS, run_dicts)
             ]
-        self.batch_runs = [
-            Run({query_id: run_dict[query_id] for query_id in self.query_ids}, name=model[0])
-            for model, run_dict in zip(FUSION_MODELS, run_dicts)
-        ]
         log.info("Fusion prepared for %d queries", len(self.query_ids))
 
     def score_one(self, query_id: str) -> tuple[list[str], float]:
@@ -311,22 +392,18 @@ class FusionSystem:
         return order, elapsed_ms
 
     def score_batch(self, query_ids: list[str]) -> tuple[dict[str, list[str]], float]:
-        started = time.perf_counter_ns()
-        fused = fuse(self.batch_runs, norm="min-max", method="mnz", params={})
-        scores = fused.to_dict()
-        order = {
-            query_id: [
-                doc_id
-                for doc_id, _ in sorted(scores[query_id].items(), key=lambda item: (-item[1], item[0]))
-            ]
-            for query_id in query_ids
-        }
-        elapsed_ms = (time.perf_counter_ns() - started) / 1e6
-        return order, elapsed_ms
+        # La fusión no agrupa consultas en un modelo: el lote es solo la
+        # agrupación de solicitudes que comparten el cronómetro del worker.
+        orders: dict[str, list[str]] = {}
+        elapsed_ms = 0.0
+        for query_id in query_ids:
+            order, query_ms = self.score_one(query_id)
+            orders[query_id] = order
+            elapsed_ms += query_ms
+        return orders, elapsed_ms
 
     def close(self) -> None:
         self.per_query.clear()
-        self.batch_runs.clear()
 
 
 def _bge_length(model, query: str, document: str) -> int:
@@ -716,11 +793,28 @@ def _build_system(system: str, query_ids: list[str], query_map: dict[str, str],
     raise ValueError(system)
 
 
-def _write_raw(system: str, rep: int, rows: list[dict]) -> Path:
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
-    path = RAW_DIR / f"{system}_rep{rep}.csv"
+def _write_latency_rows(
+    system: str,
+    rep: int,
+    batch_size: int,
+    rows: list[dict],
+) -> Path:
+    raw_dir = _scenario_dir(batch_size) / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    path = raw_dir / f"{system}_rep{rep}.csv"
+    if batch_size <= 1:
+        fieldnames = ["system", "rep", "query_id", "latency_ms"]
+    else:
+        fieldnames = [
+            "system",
+            "rep",
+            "batch_index",
+            "n_queries",
+            "query_ids",
+            "latency_ms",
+        ]
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["system", "rep", "query_id", "latency_ms"])
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
     return path
@@ -747,73 +841,128 @@ def worker(args: argparse.Namespace) -> None:
         )
 
     valid = set(system.query_ids)
-    warmup_ids = [query_id for query_id in warmup_ids if query_id in valid]
-    measure_ids = [query_id for query_id in measure_ids if query_id in valid]
-    if not measure_ids:
-        raise SystemExit(f"No valid measure queries for {args.system}")
+    missing = [query_id for query_id in all_ids if query_id not in valid]
+    if missing:
+        raise SystemExit(
+            f"{len(missing)} de {len(all_ids)} consultas no tienen entradas para "
+            f"{args.system}; regenera la muestra"
+        )
+    if len(args.batch) != 1:
+        raise SystemExit("El worker mide un solo tamaño de lote por proceso")
+    batch_size = int(args.batch[0])
+    if batch_size > 1:
+        if len(measure_ids) % batch_size:
+            raise SystemExit(
+                f"La muestra de {len(measure_ids)} consultas no se divide en "
+                f"lotes de {batch_size}"
+            )
+        validate_complete_batches(
+            [batch_size] * (len(measure_ids) // batch_size),
+            len(measure_ids),
+            batch_size,
+        )
 
     # Warmup is deliberately outside the timed region.
     for query_id in warmup_ids:
         system.score_one(query_id)
 
+    _sync(device)
+    rss_baseline = _rss_current_mib()
+    rss_baseline_peak = _rss_mib()
+    _reset_rss_peak()
+    vram_baseline = _gpu_current_mib(device)
     _reset_gpu_peak(device)
-    rows: list[dict] = []
-    for query_id in measure_ids:
-        _order, latency_ms = system.score_one(query_id)
-        rows.append(
-            {
-                "system": args.system,
-                "rep": args.rep,
-                "query_id": query_id,
-                "latency_ms": f"{latency_ms:.6f}",
-            }
-        )
 
-    raw_path = _write_raw(args.system, args.rep, rows)
-    latencies = [float(row["latency_ms"]) for row in rows]
+    rows: list[dict] = []
+    batch_latencies: list[float] = []
+    batch_sizes: list[int] = []
+    loop_started = time.perf_counter_ns()
+    if batch_size <= 1:
+        for query_id in measure_ids:
+            _result, latency_ms = _timed_call(
+                device, lambda query_id=query_id: system.score_one(query_id)
+            )
+            rows.append(
+                {
+                    "system": args.system,
+                    "rep": args.rep,
+                    "query_id": query_id,
+                    "latency_ms": f"{latency_ms:.6f}",
+                }
+            )
+    else:
+        for batch_index, start in enumerate(range(0, len(measure_ids), batch_size)):
+            chunk = measure_ids[start : start + batch_size]
+            _result, latency_ms = _timed_call(
+                device, lambda chunk=chunk: system.score_batch(chunk)
+            )
+            batch_latencies.append(latency_ms)
+            batch_sizes.append(len(chunk))
+            rows.append(
+                {
+                    "system": args.system,
+                    "rep": args.rep,
+                    "batch_index": batch_index,
+                    "n_queries": len(chunk),
+                    "query_ids": ";".join(chunk),
+                    "latency_ms": f"{latency_ms:.6f}",
+                }
+            )
+    elapsed_s = (time.perf_counter_ns() - loop_started) / 1e9
+    raw_path = _write_latency_rows(args.system, args.rep, batch_size, rows)
+
+    if batch_size <= 1:
+        latency_summary = summarize_latencies(
+            float(row["latency_ms"]) for row in rows
+        )
+    else:
+        latency_summary = summarize_batch_means(batch_latencies, batch_sizes)
+    qps = len(measure_ids) / elapsed_s if elapsed_s > 0 else 0.0
+    rss_peak = _rss_mib()
+    vram_peak = _gpu_peak_mib(device)
     meta = {
         "system": args.system,
         "label": LABELS[args.system],
         "rep": args.rep,
-        "n": len(latencies),
+        "n": len(measure_ids),
+        "batch_size": batch_size,
+        "n_batches": len(rows) if batch_size > 1 else None,
         "device": device,
         "load_seconds": getattr(system, "load_seconds", None),
-        "median_ms": statistics.median(latencies) if latencies else None,
-        "p95_ms": float(sorted(latencies)[max(0, math.ceil(0.95 * len(latencies)) - 1)])
-        if latencies
-        else None,
-        "peak_rss_mib": _rss_mib(),
-        "peak_vram_allocated_mib": _gpu_peak_mib(device)[0],
-        "peak_vram_reserved_mib": _gpu_peak_mib(device)[1],
-        "batch_qps": None,
-        "batch_docs_per_s": None,
-        "batch_size": None,
+        "elapsed_s": elapsed_s,
+        "qps": qps,
+        "rss_baseline_mib": rss_baseline,
+        "rss_baseline_peak_mib": rss_baseline_peak,
+        "rss_peak_mib": rss_peak,
+        "rss_peak_increment_mib": max(0.0, rss_peak - rss_baseline),
+        "vram_allocated_baseline_mib": vram_baseline[0],
+        "vram_allocated_peak_mib": vram_peak[0],
+        "vram_allocated_peak_increment_mib": max(
+            0.0, vram_peak[0] - vram_baseline[0]
+        ),
+        "vram_reserved_baseline_mib": vram_baseline[1],
+        "vram_reserved_peak_mib": vram_peak[1],
+        "vram_reserved_peak_increment_mib": max(
+            0.0, vram_peak[1] - vram_baseline[1]
+        ),
     }
-
-    for batch_size in args.batch:
-        if batch_size <= 1:
-            qps = len(latencies) / (sum(latencies) / 1000.0) if latencies else 0.0
-        else:
-            _sync(device)
-            started = time.perf_counter_ns()
-            for start in range(0, len(measure_ids), batch_size):
-                system.score_batch(measure_ids[start : start + batch_size])
-            _sync(device)
-            elapsed_s = (time.perf_counter_ns() - started) / 1e9
-            qps = len(measure_ids) / elapsed_s if elapsed_s > 0 else 0.0
-        docs_per_s = qps * TOP_K if args.system != "fusion" else None
-        meta[f"batch_{batch_size}_qps"] = qps
-        meta[f"batch_{batch_size}_docs_per_s"] = docs_per_s
-        # Keep the last probed batch as the nominal batch in the summary.
-        meta["batch_qps"] = qps
-        meta["batch_docs_per_s"] = docs_per_s
-        meta["batch_size"] = batch_size
-        log.info("%s rep=%d batch=%d qps=%.3f", args.system, args.rep, batch_size, qps)
-
-    META_DIR.mkdir(parents=True, exist_ok=True)
-    meta_path = META_DIR / f"{args.system}_rep{args.rep}.json"
+    if batch_size <= 1:
+        meta.update(latency_summary)
+    else:
+        meta.update(latency_summary)
+        meta["docs_per_s"] = qps * TOP_K if args.system != "fusion" else None
+    meta_dir = _scenario_dir(batch_size) / "metadata"
+    meta_dir.mkdir(parents=True, exist_ok=True)
+    meta_path = meta_dir / f"{args.system}_rep{args.rep}.json"
     with meta_path.open("w", encoding="utf-8") as handle:
         json.dump(meta, handle, indent=2, ensure_ascii=False)
+    log.info(
+        "%s rep=%d batch=%d qps=%.3f",
+        args.system,
+        args.rep,
+        batch_size,
+        qps,
+    )
     log.info("Wrote %s and %s", raw_path, meta_path)
     system.close()
 
@@ -826,28 +975,29 @@ def pilot(args: argparse.Namespace) -> None:
     if any(system != "fusion" for system in args.systems):
         warmup, measure = _read_queries()
         prepare_doc_lookup([row["query_id"] for row in warmup + measure])
-    for system in args.systems:
-        cmd = [
-            sys.executable,
-            "-m",
-            "evaluation.efficiency",
-            "--mode",
-            "worker",
-            "--system",
-            system,
-            "--rep",
-            "0",
-            "--n",
-            str(args.n),
-            "--warmup",
-            str(args.warmup),
-            "--batch",
-            ",".join(str(value) for value in args.batch),
-            "--device",
-            args.device,
-        ]
-        log.info("Pilot: %s", " ".join(cmd))
-        subprocess.run(cmd, cwd=REPO_ROOT, check=True)
+    for batch_size in args.batch:
+        for system in args.systems:
+            cmd = [
+                sys.executable,
+                "-m",
+                "evaluation.efficiency",
+                "--mode",
+                "worker",
+                "--system",
+                system,
+                "--rep",
+                "0",
+                "--n",
+                str(args.n),
+                "--warmup",
+                str(args.warmup),
+                "--batch",
+                str(batch_size),
+                "--device",
+                args.device,
+            ]
+            log.info("Pilot batch=%d: %s", batch_size, " ".join(cmd))
+            subprocess.run(cmd, cwd=REPO_ROOT, check=True)
 
 
 def run(args: argparse.Namespace) -> None:
@@ -856,9 +1006,26 @@ def run(args: argparse.Namespace) -> None:
         warmup, measure = _read_queries()
         prepare_doc_lookup([row["query_id"] for row in warmup + measure])
     for rep in range(1, args.reps + 1):
-        order = list(args.systems)
-        random.Random(args.seed + rep).shuffle(order)
-        for system in order:
+        combinations = [
+            (system, batch_size)
+            for system in args.systems
+            for batch_size in args.batch
+        ]
+        random.Random(args.seed + rep).shuffle(combinations)
+        for system, batch_size in combinations:
+            meta_path = (
+                _scenario_dir(batch_size)
+                / "metadata"
+                / f"{system}_rep{rep}.json"
+            )
+            if meta_path.exists() and not args.force:
+                log.info(
+                    "Run rep=%d batch=%d: %s ya existe; se omite",
+                    rep,
+                    batch_size,
+                    system,
+                )
+                continue
             cmd = [
                 sys.executable,
                 "-m",
@@ -874,194 +1041,339 @@ def run(args: argparse.Namespace) -> None:
                 "--warmup",
                 str(args.warmup),
                 "--batch",
-                ",".join(str(value) for value in args.batch),
+                str(batch_size),
                 "--device",
                 args.device,
             ]
-            log.info("Run rep=%d: %s", rep, " ".join(cmd))
+            log.info(
+                "Run rep=%d batch=%d: %s",
+                rep,
+                batch_size,
+                " ".join(cmd),
+            )
             subprocess.run(cmd, cwd=REPO_ROOT, check=True)
     aggregate(args)
 
 
-def _read_meta() -> dict[tuple[str, int], dict]:
+def _read_meta(batch_size: int) -> dict[tuple[str, int], dict]:
     metas: dict[tuple[str, int], dict] = {}
-    for path in sorted(META_DIR.glob("*_rep*.json")):
+    meta_dir = _scenario_dir(batch_size) / "metadata"
+    for path in sorted(meta_dir.glob("*_rep*.json")):
         with path.open(encoding="utf-8") as handle:
             meta = json.load(handle)
-        metas[(meta["system"], int(meta["rep"]))] = meta
+        if int(meta.get("rep", 0)) >= 1:
+            metas[(meta["system"], int(meta["rep"]))] = meta
     return metas
 
 
-def _read_raw(system: str, rep: int) -> dict[str, float]:
-    path = RAW_DIR / f"{system}_rep{rep}.csv"
-    if not path.exists():
-        return {}
-    with path.open(newline="", encoding="utf-8") as handle:
-        return {
-            row["query_id"]: float(row["latency_ms"])
-            for row in csv.DictReader(handle)
-        }
+def _memory_summary(entries: list[dict]) -> dict[str, float]:
+    return {
+        "rss_baseline_mib": statistics.median(
+            entry["rss_baseline_mib"] for entry in entries
+        ),
+        "rss_peak_mib": max(entry["rss_peak_mib"] for entry in entries),
+        "rss_peak_increment_mib": max(
+            entry["rss_peak_increment_mib"] for entry in entries
+        ),
+        "vram_allocated_baseline_mib": statistics.median(
+            entry["vram_allocated_baseline_mib"] for entry in entries
+        ),
+        "vram_allocated_peak_mib": max(
+            entry["vram_allocated_peak_mib"] for entry in entries
+        ),
+        "vram_allocated_peak_increment_mib": max(
+            entry["vram_allocated_peak_increment_mib"] for entry in entries
+        ),
+        "vram_reserved_baseline_mib": statistics.median(
+            entry["vram_reserved_baseline_mib"] for entry in entries
+        ),
+        "vram_reserved_peak_mib": max(
+            entry["vram_reserved_peak_mib"] for entry in entries
+        ),
+        "vram_reserved_peak_increment_mib": max(
+            entry["vram_reserved_peak_increment_mib"] for entry in entries
+        ),
+    }
 
 
-def _p95(values: list[float]) -> float:
-    if not values:
-        raise ValueError("empty values")
-    return sorted(values)[max(0, math.ceil(0.95 * len(values)) - 1)]
+def _scenario_summary(
+    metas: dict[tuple[str, int], dict],
+    system: str,
+    batch_size: int,
+) -> dict | None:
+    entries = [
+        meta
+        for (name, _rep), meta in metas.items()
+        if name == system and int(meta["batch_size"]) == batch_size
+    ]
+    if not entries:
+        return None
+    if len({entry["n"] for entry in entries}) != 1:
+        raise SystemExit(f"Los tamaños de muestra de {system} no coinciden")
+
+    result: dict[str, float | int | None] = {
+        "n_reps": len(entries),
+        "n_queries": int(entries[0]["n"]),
+        "batch_size": batch_size,
+        "qps": statistics.median(entry["qps"] for entry in entries),
+    }
+    if batch_size <= 1:
+        result.update(
+            {
+                "query_p50_ms": statistics.median(
+                    entry["p50_ms"] for entry in entries
+                ),
+                "query_p95_ms": statistics.median(
+                    entry["p95_ms"] for entry in entries
+                ),
+                "query_mean_ms": statistics.median(
+                    entry["mean_ms"] for entry in entries
+                ),
+            }
+        )
+    else:
+        result.update(
+            {
+                "n_batches": int(entries[0]["n_batches"]),
+                "batch_mean_p50_ms": statistics.median(
+                    entry["batch_mean_p50_ms"] for entry in entries
+                ),
+                "batch_mean_p95_ms": statistics.median(
+                    entry["batch_mean_p95_ms"] for entry in entries
+                ),
+                "mean_ms_per_query": statistics.median(
+                    entry["mean_ms_per_query"] for entry in entries
+                ),
+            }
+        )
+    result.update(_memory_summary(entries))
+    return result
 
 
-def _median(values: list[float]) -> float:
-    return statistics.median(values)
-
-
-def _paired_scores(system: str, fusion_system: str, reps: list[int]) -> tuple[list[tuple[list[float], list[float]]], list[int]]:
-    pairs = []
-    used_reps = []
-    for rep in reps:
-        lat_system = _read_raw(system, rep)
-        lat_fusion = _read_raw(fusion_system, rep)
-        common = sorted(set(lat_system) & set(lat_fusion))
-        if not common:
-            continue
-        pairs.append(([lat_system[qid] for qid in common], [lat_fusion[qid] for qid in common]))
-        used_reps.append(rep)
-    return pairs, used_reps
-
-
-def _bootstrap_median_ratio(
-    pairs: list[tuple[list[float], list[float]]], rng: random.Random, n_boot: int = 10_000
-) -> tuple[float, float, float]:
+def _throughput_ratio(
+    metas: dict[tuple[str, int], dict],
+    system: str,
+    batch_size: int,
+) -> float:
     ratios = []
-    for _ in range(n_boot):
-        rep_ratios = []
-        for lat_system, lat_fusion in pairs:
-            indices = [rng.randrange(len(lat_system)) for _ in range(len(lat_system))]
-            sample_system = [lat_system[index] for index in indices]
-            sample_fusion = [lat_fusion[index] for index in indices]
-            rep_ratios.append(statistics.median(sample_system) / statistics.median(sample_fusion))
-        ratios.append(statistics.median(rep_ratios))
-    ratios.sort()
-    return (
-        statistics.median(ratios),
-        ratios[int(0.025 * len(ratios))],
-        ratios[int(0.975 * len(ratios))],
-    )
+    for rep in sorted(rep for (name, rep) in metas if name == system):
+        if ("fusion", rep) not in metas:
+            continue
+        ratios.append(
+            metas[(system, rep)]["qps"]
+            / metas[("fusion", rep)]["qps"]
+        )
+    if not ratios:
+        raise SystemExit(f"Faltan repeticiones emparejadas para {system}")
+    return statistics.median(ratios)
 
 
 SUMMARY_FIELDS = [
     "system",
     "label",
     "n_reps",
-    "median_ms",
-    "p95_ms",
-    "latency_ratio",
-    "p95_ratio",
-    "latency_ratio_ci_low",
-    "latency_ratio_ci_high",
+    "batch_1_query_p50_ms",
+    "batch_1_query_p95_ms",
+    "batch_1_query_mean_ms",
     "batch_1_qps",
-    "batch_1_docs_per_s",
+    "batch_32_batch_mean_p50_ms",
+    "batch_32_batch_mean_p95_ms",
+    "batch_32_mean_ms_per_query",
     "batch_32_qps",
-    "batch_32_docs_per_s",
+    "batch_32_n_batches",
     "throughput_ratio_b1",
     "throughput_ratio_b32",
-    "peak_rss_mib",
-    "peak_vram_allocated_mib",
-    "peak_vram_reserved_mib",
+    "batch_1_rss_baseline_mib",
+    "batch_1_rss_peak_mib",
+    "batch_1_rss_peak_increment_mib",
+    "batch_1_vram_allocated_baseline_mib",
+    "batch_1_vram_allocated_peak_mib",
+    "batch_1_vram_allocated_peak_increment_mib",
+    "batch_1_vram_reserved_baseline_mib",
+    "batch_1_vram_reserved_peak_mib",
+    "batch_1_vram_reserved_peak_increment_mib",
+    "batch_32_rss_baseline_mib",
+    "batch_32_rss_peak_mib",
+    "batch_32_rss_peak_increment_mib",
+    "batch_32_vram_allocated_baseline_mib",
+    "batch_32_vram_allocated_peak_mib",
+    "batch_32_vram_allocated_peak_increment_mib",
+    "batch_32_vram_reserved_baseline_mib",
+    "batch_32_vram_reserved_peak_mib",
+    "batch_32_vram_reserved_peak_increment_mib",
 ]
 
 
-def aggregate(args: argparse.Namespace) -> None:
-    metas = {(system, rep): meta for (system, rep), meta in _read_meta().items() if rep >= 1}
-    systems = [system for system in SYSTEMS if any(key[0] == system for key in metas)]
-    fusion_reps = sorted(rep for (name, rep) in metas if name == "fusion")
-    if not fusion_reps:
-        raise SystemExit("No fusion metadata; cannot compute ratios")
+def aggregate(_args: argparse.Namespace) -> None:
+    metas_by_size = {1: _read_meta(1), 32: _read_meta(32)}
+    systems = [
+        system
+        for system in SYSTEMS
+        if any(name == system for name, _rep in metas_by_size[1])
+    ]
+    if not systems:
+        raise SystemExit("No hay metadatos de mediciones completas")
 
     summary: list[dict] = []
-    rng = random.Random(args.seed)
+    flat_rows: list[dict] = []
     for system in systems:
-        reps = sorted(rep for (name, rep) in metas if name == system)
-        if not reps:
-            continue
-        pairs, used_reps = _paired_scores(system, "fusion", reps)
-        if not used_reps:
-            log.warning("No paired raw data for %s; skipping ratios", system)
-            continue
-
-        system_raw = [_read_raw(system, rep) for rep in used_reps]
-        medians_per_rep = [statistics.median(list(values.values())) for values in system_raw if values]
-        p95_per_rep = [_p95(list(values.values())) for values in system_raw if values]
-        latency_ratio = 1.0
-        p95_ratio = 1.0
-        low = high = 1.0
-        if system != "fusion":
-            rep_median_ratios = []
-            rep_p95_ratios = []
-            for lat_system, lat_fusion in pairs:
-                rep_median_ratios.append(statistics.median(lat_system) / statistics.median(lat_fusion))
-                rep_p95_ratios.append(_p95(lat_system) / _p95(lat_fusion))
-            latency_ratio = statistics.median(rep_median_ratios)
-            p95_ratio = statistics.median(rep_p95_ratios)
-            _, low, high = _bootstrap_median_ratio(pairs, rng)
-
-        fusion_meta = [metas[("fusion", rep)] for rep in used_reps]
-        system_meta = [metas[(system, rep)] for rep in used_reps]
-        qps_b1 = [meta["batch_1_qps"] for meta in system_meta]
-        qps_b32 = [meta["batch_32_qps"] for meta in system_meta]
-        fusion_qps_b1 = [meta["batch_1_qps"] for meta in fusion_meta]
-        fusion_qps_b32 = [meta["batch_32_qps"] for meta in fusion_meta]
-        throughput_b1 = 1.0 if system == "fusion" else statistics.median(
-            [a / b for a, b in zip(qps_b1, fusion_qps_b1)]
-        )
-        throughput_b32 = 1.0 if system == "fusion" else statistics.median(
-            [a / b for a, b in zip(qps_b32, fusion_qps_b32)]
-        )
-
+        batch_1 = _scenario_summary(metas_by_size[1], system, 1)
+        batch_32 = _scenario_summary(metas_by_size[32], system, 32)
+        if batch_1 is None or batch_32 is None:
+            raise SystemExit(f"Faltan escenarios para {system}")
+        ratio_b1 = _throughput_ratio(metas_by_size[1], system, 1)
+        ratio_b32 = _throughput_ratio(metas_by_size[32], system, 32)
         summary.append(
             {
                 "system": system,
                 "label": LABELS[system],
-                "n_reps": len(used_reps),
-                "median_ms": statistics.median(medians_per_rep),
-                "p95_ms": statistics.median(p95_per_rep),
-                "latency_ratio": latency_ratio,
-                "p95_ratio": p95_ratio,
-                "latency_ratio_ci_low": low,
-                "latency_ratio_ci_high": high,
-                "batch_1_qps": statistics.median(qps_b1),
-                "batch_1_docs_per_s": statistics.median([meta["batch_1_docs_per_s"] for meta in system_meta])
-                if system != "fusion"
-                else None,
-                "batch_32_qps": statistics.median(qps_b32),
-                "batch_32_docs_per_s": statistics.median([meta["batch_32_docs_per_s"] for meta in system_meta])
-                if system != "fusion"
-                else None,
-                "throughput_ratio_b1": throughput_b1,
-                "throughput_ratio_b32": throughput_b32,
-                "peak_rss_mib": max(meta["peak_rss_mib"] for meta in system_meta),
-                "peak_vram_allocated_mib": max(meta["peak_vram_allocated_mib"] for meta in system_meta),
-                "peak_vram_reserved_mib": max(meta["peak_vram_reserved_mib"] for meta in system_meta),
+                "n_reps": batch_1["n_reps"],
+                "batch_1": batch_1,
+                "batch_32": batch_32,
+                "throughput_ratio_b1": ratio_b1,
+                "throughput_ratio_b32": ratio_b32,
+            }
+        )
+        flat_rows.append(
+            {
+                "system": system,
+                "label": LABELS[system],
+                "n_reps": batch_1["n_reps"],
+                "batch_1_query_p50_ms": batch_1["query_p50_ms"],
+                "batch_1_query_p95_ms": batch_1["query_p95_ms"],
+                "batch_1_query_mean_ms": batch_1["query_mean_ms"],
+                "batch_1_qps": batch_1["qps"],
+                "batch_32_batch_mean_p50_ms": batch_32["batch_mean_p50_ms"],
+                "batch_32_batch_mean_p95_ms": batch_32["batch_mean_p95_ms"],
+                "batch_32_mean_ms_per_query": batch_32["mean_ms_per_query"],
+                "batch_32_qps": batch_32["qps"],
+                "batch_32_n_batches": batch_32["n_batches"],
+                "throughput_ratio_b1": ratio_b1,
+                "throughput_ratio_b32": ratio_b32,
+                "batch_1_rss_baseline_mib": batch_1["rss_baseline_mib"],
+                "batch_1_rss_peak_mib": batch_1["rss_peak_mib"],
+                "batch_1_rss_peak_increment_mib": batch_1[
+                    "rss_peak_increment_mib"
+                ],
+                "batch_1_vram_allocated_peak_mib": batch_1[
+                    "vram_allocated_peak_mib"
+                ],
+                "batch_1_vram_allocated_baseline_mib": batch_1[
+                    "vram_allocated_baseline_mib"
+                ],
+                "batch_1_vram_allocated_peak_increment_mib": batch_1[
+                    "vram_allocated_peak_increment_mib"
+                ],
+                "batch_1_vram_reserved_baseline_mib": batch_1[
+                    "vram_reserved_baseline_mib"
+                ],
+                "batch_1_vram_reserved_peak_mib": batch_1[
+                    "vram_reserved_peak_mib"
+                ],
+                "batch_1_vram_reserved_peak_increment_mib": batch_1[
+                    "vram_reserved_peak_increment_mib"
+                ],
+                "batch_32_rss_baseline_mib": batch_32["rss_baseline_mib"],
+                "batch_32_rss_peak_mib": batch_32["rss_peak_mib"],
+                "batch_32_rss_peak_increment_mib": batch_32[
+                    "rss_peak_increment_mib"
+                ],
+                "batch_32_vram_allocated_baseline_mib": batch_32[
+                    "vram_allocated_baseline_mib"
+                ],
+                "batch_32_vram_allocated_peak_mib": batch_32[
+                    "vram_allocated_peak_mib"
+                ],
+                "batch_32_vram_allocated_peak_increment_mib": batch_32[
+                    "vram_allocated_peak_increment_mib"
+                ],
+                "batch_32_vram_reserved_baseline_mib": batch_32[
+                    "vram_reserved_baseline_mib"
+                ],
+                "batch_32_vram_reserved_peak_mib": batch_32[
+                    "vram_reserved_peak_mib"
+                ],
+                "batch_32_vram_reserved_peak_increment_mib": batch_32[
+                    "vram_reserved_peak_increment_mib"
+                ],
             }
         )
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    sample_meta = (
+        json.loads(QUERY_SAMPLE_META.read_text(encoding="utf-8"))
+        if QUERY_SAMPLE_META.exists()
+        else None
+    )
     summary_path = OUT_DIR / "summary.csv"
     with summary_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=SUMMARY_FIELDS)
         writer.writeheader()
-        writer.writerows(summary)
+        writer.writerows(flat_rows)
     with (OUT_DIR / "summary.json").open("w", encoding="utf-8") as handle:
-        json.dump(summary, handle, indent=2, ensure_ascii=False)
+        json.dump(
+            {
+                "sample": sample_meta,
+                "systems": summary,
+            },
+            handle,
+            indent=2,
+            ensure_ascii=False,
+        )
 
     lines = [
-        "| Sistema | Reps | Mediana (ms) | P95 (ms) | Razón mediana | IC 95 % | Razón P95 | Throughput b1 | Throughput b32 | RSS pico (MiB) | VRAM pico (MiB) |",
-        "| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |",
+        "## Lote de una consulta",
+        "",
+        "| Sistema | Reps | P50 (ms/consulta) | P95 (ms/consulta) | Media (ms/consulta) | QPS |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for row in summary:
+    for row in flat_rows:
         lines.append(
-            "| {label} | {n_reps} | {median_ms:.3f} | {p95_ms:.3f} | {latency_ratio:.3f} | "
-            "[{latency_ratio_ci_low:.3f}, {latency_ratio_ci_high:.3f}] | {p95_ratio:.3f} | "
-            "{throughput_ratio_b1:.3f} | {throughput_ratio_b32:.3f} | {peak_rss_mib:.0f} | {peak_vram_allocated_mib:.0f} |".format(**row)
+            f"| {row['label']} | {row['n_reps']} | "
+            f"{row['batch_1_query_p50_ms']:.3f} | "
+            f"{row['batch_1_query_p95_ms']:.3f} | "
+            f"{row['batch_1_query_mean_ms']:.3f} | "
+            f"{row['batch_1_qps']:.3f} |"
         )
+    lines += [
+        "",
+        "## Lotes de 32 consultas",
+        "",
+        "| Sistema | Reps | P50 de medias de lote (ms/consulta) | P95 de medias de lote (ms/consulta) | Media global (ms/consulta) | QPS | Lotes por repetición |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in flat_rows:
+        lines.append(
+            f"| {row['label']} | {row['n_reps']} | "
+            f"{row['batch_32_batch_mean_p50_ms']:.3f} | "
+            f"{row['batch_32_batch_mean_p95_ms']:.3f} | "
+            f"{row['batch_32_mean_ms_per_query']:.3f} | "
+            f"{row['batch_32_qps']:.3f} | "
+            f"{row['batch_32_n_batches']} |"
+        )
+    lines += [
+        "",
+        "## Memoria",
+        "",
+        "RSS en MiB; VRAM en MiB. La base se toma después de cargar los insumos "
+        "y calentar; el pico es el máximo de las repeticiones y el incremento "
+        "corresponde al máximo registrado durante la medición.",
+        "",
+        "| Sistema | Lote | RSS base | RSS pico | RSS incremento | VRAM asignada base | VRAM asignada pico | VRAM asignada incremento | VRAM reservada pico |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in flat_rows:
+        for prefix, label in (("batch_1", 1), ("batch_32", 32)):
+            lines.append(
+                f"| {row['label']} | {label} | "
+                f"{row[f'{prefix}_rss_baseline_mib']:.1f} | "
+                f"{row[f'{prefix}_rss_peak_mib']:.1f} | "
+                f"{row[f'{prefix}_rss_peak_increment_mib']:.1f} | "
+                f"{row[f'{prefix}_vram_allocated_baseline_mib']:.1f} | "
+                f"{row[f'{prefix}_vram_allocated_peak_mib']:.1f} | "
+                f"{row[f'{prefix}_vram_allocated_peak_increment_mib']:.1f} | "
+                f"{row[f'{prefix}_vram_reserved_peak_mib']:.1f} |"
+            )
     (OUT_DIR / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     log.info("Wrote %s, summary.json and summary.md", summary_path)
 
@@ -1078,16 +1390,21 @@ def _parse_batch(value: str) -> list[int]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=["pilot", "run", "worker", "aggregate"], default="pilot")
+    parser.add_argument(
+        "--mode",
+        choices=["regenerate", "pilot", "run", "worker", "aggregate"],
+        default="pilot",
+    )
     parser.add_argument("--system", choices=SYSTEMS)
     parser.add_argument("--systems", nargs="+", choices=SYSTEMS, default=list(SYSTEMS))
     parser.add_argument("--rep", type=int, default=0)
     parser.add_argument("--reps", type=int, default=N_REPS)
     parser.add_argument("--n", type=int, default=N_MEASURE)
     parser.add_argument("--warmup", type=int, default=N_WARMUP)
-    parser.add_argument("--batch", type=_parse_batch, default=[1])
+    parser.add_argument("--batch", type=_parse_batch, default=[1, 32])
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--force", action="store_true")
     return parser
 
 
@@ -1097,6 +1414,8 @@ def main() -> None:
         pilot(args)
     elif args.mode == "run":
         run(args)
+    elif args.mode == "regenerate":
+        ensure_queries(args.seed)
     elif args.mode == "worker":
         if not args.system:
             raise SystemExit("--system is required with --mode worker")
