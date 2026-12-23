@@ -227,7 +227,12 @@ def measure_scale(
                 writer = csv.DictWriter(handle, fieldnames=list(rows_out[0]))
                 writer.writeheader()
                 writer.writerows(rows_out)
-            raw_paths[f"{request_kind}_{suffix}"] = str(path.relative_to(REPO_ROOT))
+            try:
+                raw_paths[f"{request_kind}_{suffix}"] = str(
+                    path.relative_to(REPO_ROOT)
+                )
+            except ValueError:
+                raw_paths[f"{request_kind}_{suffix}"] = str(path)
 
     summary = {
         "n_docs": n_docs,
