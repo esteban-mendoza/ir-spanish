@@ -1,0 +1,9 @@
+2026-12-24 15:55:04,986 | INFO | Loading faiss with AVX512 support.
+2026-12-24 15:55:05,044 | INFO | Successfully loaded faiss with AVX512 support.
+2026-12-24 15:55:05,048 | INFO | Building synthetic index 1 with 2000000 docs
+2026-12-24 15:55:44,492 | INFO | Building synthetic index 2 with 2000000 docs
+2026-12-24 15:56:23,177 | INFO | Building synthetic index 3 with 2000000 docs
+2026-12-24 15:57:03,399 | INFO | Scale 2000000, repetition 1/3
+2026-12-24 15:58:43,622 | INFO | Scale 2000000, repetition 2/3
+2026-12-24 16:00:25,882 | INFO | Scale 2000000, repetition 3/3
+2026-12-24 16:02:08,255 | INFO | Wrote scale 2000000

@@ -1,0 +1,62 @@
+{
+  "method": {
+    "bootstrap": "resample queries within each repetition; median ratio across repetitions; 95% percentile interval",
+    "n_boot": 10000,
+    "seed": 42,
+    "ratio": "system over fusion"
+  },
+  "systems": {
+    "fusion": {
+      "label": "Fusion B1 (CombMNZ)",
+      "p50_ratio_over_fusion": 1.0,
+      "p50_ratio_ci": [
+        1.0,
+        1.0
+      ],
+      "p95_ratio_over_fusion": 1.0,
+      "throughput_ratio_over_fusion_b1": 1.0,
+      "throughput_ratio_over_fusion_b32": 1.0,
+      "throughput_ratio_fusion_over_system_b1": 1.0,
+      "throughput_ratio_fusion_over_system_b32": 1.0
+    },
+    "bge": {
+      "label": "bge-reranker-v2-m3",
+      "p50_ratio_over_fusion": 1153.3675355237679,
+      "p50_ratio_ci": [
+        1137.2066929477273,
+        1180.2760113153874
+      ],
+      "p95_ratio_over_fusion": 1877.524690967172,
+      "throughput_ratio_over_fusion_b1": 0.0008955533373382408,
+      "throughput_ratio_over_fusion_b32": 0.0023503505961816316,
+      "throughput_ratio_fusion_over_system_b1": 1116.6280759694282,
+      "throughput_ratio_fusion_over_system_b32": 425.4684393147964
+    },
+    "jina-v3": {
+      "label": "jina-reranker-v3",
+      "p50_ratio_over_fusion": 407.335005355607,
+      "p50_ratio_ci": [
+        403.5737377452049,
+        410.7608999346448
+      ],
+      "p95_ratio_over_fusion": 649.3012708904525,
+      "throughput_ratio_over_fusion_b1": 0.002539303176852371,
+      "throughput_ratio_over_fusion_b32": 0.0025180059931903904,
+      "throughput_ratio_fusion_over_system_b1": 393.8088248444457,
+      "throughput_ratio_fusion_over_system_b32": 397.139642520457
+    },
+    "colbert": {
+      "label": "jina-colbert-v2",
+      "p50_ratio_over_fusion": 432.86009386822565,
+      "p50_ratio_ci": [
+        428.8574588421087,
+        436.9824333014705
+      ],
+      "p95_ratio_over_fusion": 726.5870121708826,
+      "throughput_ratio_over_fusion_b1": 0.0023633568482749083,
+      "throughput_ratio_over_fusion_b32": 0.002342442049441046,
+      "throughput_ratio_fusion_over_system_b1": 423.12696058994766,
+      "throughput_ratio_fusion_over_system_b32": 426.90490475041645
+    }
+  }
+}

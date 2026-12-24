@@ -1,0 +1,8 @@
+[2026-12-24T15:55:01-06:00] Inicio assembly_2000000: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.assembly_latency --n 2000000
+[2026-12-24T16:02:09-06:00] Fin assembly_2000000
+[2026-12-24T16:02:09-06:00] Inicio assembly_4000000: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.assembly_latency --n 4000000
+[2026-12-24T16:14:54-06:00] Fin assembly_4000000
+[2026-12-24T16:14:54-06:00] Inicio assembly_aggregate: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.assembly_latency --aggregate
+[2026-12-24T16:14:58-06:00] Fin assembly_aggregate
+[2026-12-24T16:14:58-06:00] Inicio cost_composition: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.cost_composition --bootstrap 10000
+[2026-12-24T16:15:09-06:00] Fin cost_composition

@@ -1,0 +1,121 @@
+{
+  "n_docs": 4000000,
+  "n_queries": 3200,
+  "n_reps": 3,
+  "batch_size": 32,
+  "top_k": 100,
+  "seed": 42,
+  "query_ids_sha256": "22112fe5b8c34600af13b6b4a62c0d4393b744b3fba777ab1db88bc8d1b3cc39",
+  "raw": {
+    "batch_1_one_index": "results/assembly_latency/scale_4000000_batch_1_one_index.csv",
+    "batch_1_three_indexes": "results/assembly_latency/scale_4000000_batch_1_three_indexes.csv",
+    "batch_32_one_index": "results/assembly_latency/scale_4000000_batch_32_one_index.csv",
+    "batch_32_three_indexes": "results/assembly_latency/scale_4000000_batch_32_three_indexes.csv"
+  },
+  "unidad_de_cronometro": "conversión de top-100 de búsqueda en listas para reordenar o fusionar; excluye búsqueda y segunda etapa",
+  "modes": {
+    "batch_1": {
+      "one_index": {
+        "assembly": "candidate_list",
+        "repetitions": [
+          {
+            "n": 3200,
+            "mean_ms": 0.08549013718750001,
+            "p50_ms": 0.09197549999999999,
+            "p95_ms": 0.13658
+          },
+          {
+            "n": 3200,
+            "mean_ms": 0.0562998609375,
+            "p50_ms": 0.0490665,
+            "p95_ms": 0.120498
+          },
+          {
+            "n": 3200,
+            "mean_ms": 0.046687164375,
+            "p50_ms": 0.0475155,
+            "p95_ms": 0.052228
+          }
+        ]
+      },
+      "three_indexes": {
+        "assembly": "fusion_runs",
+        "repetitions": [
+          {
+            "n": 3200,
+            "mean_ms": 2.1527001921875,
+            "p50_ms": 1.7366665000000001,
+            "p95_ms": 3.179276
+          },
+          {
+            "n": 3200,
+            "mean_ms": 1.4194488153125,
+            "p50_ms": 1.1222439999999998,
+            "p95_ms": 3.09991
+          },
+          {
+            "n": 3200,
+            "mean_ms": 0.9247096146875,
+            "p50_ms": 0.9223245,
+            "p95_ms": 0.947834
+          }
+        ]
+      }
+    },
+    "batch_32": {
+      "one_index": {
+        "assembly": "candidate_list",
+        "repetitions": [
+          {
+            "n_batches": 100,
+            "n_queries": 3200,
+            "mean_ms_per_query": 0.053012205312500005,
+            "batch_mean_p50_ms": 0.052234718750000006,
+            "batch_mean_p95_ms": 0.06942425
+          },
+          {
+            "n_batches": 100,
+            "n_queries": 3200,
+            "mean_ms_per_query": 0.03783577125,
+            "batch_mean_p50_ms": 0.03791246875,
+            "batch_mean_p95_ms": 0.04109315625
+          },
+          {
+            "n_batches": 100,
+            "n_queries": 3200,
+            "mean_ms_per_query": 0.03709350125,
+            "batch_mean_p50_ms": 0.037163265625,
+            "batch_mean_p95_ms": 0.039972375
+          }
+        ]
+      },
+      "three_indexes": {
+        "assembly": "fusion_runs",
+        "repetitions": [
+          {
+            "n_batches": 100,
+            "n_queries": 3200,
+            "mean_ms_per_query": 1.35817326375,
+            "batch_mean_p50_ms": 1.370348390625,
+            "batch_mean_p95_ms": 1.478684375
+          },
+          {
+            "n_batches": 100,
+            "n_queries": 3200,
+            "mean_ms_per_query": 0.7902779115625,
+            "batch_mean_p50_ms": 0.77678321875,
+            "batch_mean_p95_ms": 0.8777528125
+          },
+          {
+            "n_batches": 100,
+            "n_queries": 3200,
+            "mean_ms_per_query": 0.7757160781250001,
+            "batch_mean_p50_ms": 0.774969171875,
+            "batch_mean_p95_ms": 0.78602790625
+          }
+        ]
+      }
+    }
+  },
+  "build_seconds": 234.2945550691802
+}

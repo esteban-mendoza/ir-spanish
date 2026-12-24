@@ -1,0 +1,60 @@
+{
+  "n_queries": 3200,
+  "n_reps": 3,
+  "scales": {
+    "2000000": {
+      "batch_1": {
+        "one_index": {
+          "p50_ms": 0.1258865,
+          "p95_ms": 0.144932,
+          "mean_ms": 0.122170376875
+        },
+        "three_indexes": {
+          "p50_ms": 3.2070800000000004,
+          "p95_ms": 3.246791,
+          "mean_ms": 3.2040967571875
+        }
+      },
+      "batch_32": {
+        "one_index": {
+          "batch_mean_p50_ms": 0.048084875,
+          "batch_mean_p95_ms": 0.05748496875,
+          "mean_ms_per_query": 0.0471517328125
+        },
+        "three_indexes": {
+          "batch_mean_p50_ms": 1.351090265625,
+          "batch_mean_p95_ms": 1.47570240625,
+          "mean_ms_per_query": 1.3541049749999998
+        }
+      }
+    },
+    "4000000": {
+      "batch_1": {
+        "one_index": {
+          "p50_ms": 0.0490665,
+          "p95_ms": 0.120498,
+          "mean_ms": 0.0562998609375
+        },
+        "three_indexes": {
+          "p50_ms": 1.1222439999999998,
+          "p95_ms": 3.09991,
+          "mean_ms": 1.4194488153125
+        }
+      },
+      "batch_32": {
+        "one_index": {
+          "batch_mean_p50_ms": 0.03791246875,
+          "batch_mean_p95_ms": 0.04109315625,
+          "mean_ms_per_query": 0.03783577125
+        },
+        "three_indexes": {
+          "batch_mean_p50_ms": 0.77678321875,
+          "batch_mean_p95_ms": 0.8777528125,
+          "mean_ms_per_query": 0.7902779115625
+        }
+      }
+    }
+  },
+  "total_uses_scale": 4000000,
+  "note": "El ensamblado no se extrapola: convierte los mismos top-100 a cualquier escala. El total usa la medición de 4 millones."
+}

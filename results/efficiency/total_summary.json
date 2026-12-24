@@ -1,0 +1,151 @@
+{
+  "sample": {
+    "n_measure": 3200,
+    "batch_size": 32,
+    "n_batches": 100,
+    "n_reps": 3
+  },
+  "method": {
+    "search_extrapolation": "linear per query or batch from 2M and 4M to 14M",
+    "assembly_scale": 4000000,
+    "composition": "sum of paired query or batch observations; for batch 32, batch total divided by 32"
+  },
+  "systems": {
+    "fusion": {
+      "label": "Fusion B1 (CombMNZ)",
+      "batch_1": {
+        "p50_ms": 189.88065699999999,
+        "p95_ms": 194.972537,
+        "mean_ms": 190.5591353996875,
+        "n_queries": 3200,
+        "n_reps": 3,
+        "ratio_p50_over_fusion": 1.0,
+        "ratio_p95_over_fusion": 1.0,
+        "component_p50_ms": {
+          "query_encoding_p50_ms": 59.26881349999999,
+          "search_p50_ms": 127.571222,
+          "assembly_p50_ms": 1.1222439999999998,
+          "second_stage_p50_ms": 1.89521
+        }
+      },
+      "batch_32": {
+        "batch_mean_p50_ms": 11.78692228125,
+        "batch_mean_p95_ms": 12.066331,
+        "mean_ms_per_query": 11.993443105625,
+        "n_queries": 3200,
+        "n_batches": 100,
+        "n_reps": 3,
+        "ratio_p50_over_fusion": 1.0,
+        "ratio_p95_over_fusion": 1.0,
+        "component_p50_ms": {
+          "query_encoding_p50_ms": 2.354854328125,
+          "search_p50_ms": 6.791515,
+          "assembly_p50_ms": 0.77678321875,
+          "second_stage_p50_ms": 1.8785097187500002
+        }
+      }
+    },
+    "bge": {
+      "label": "bge-reranker-v2-m3",
+      "batch_1": {
+        "p50_ms": 2259.4714354999996,
+        "p95_ms": 4017.0475149999997,
+        "mean_ms": 2425.0998263221873,
+        "n_queries": 3200,
+        "n_reps": 3,
+        "ratio_p50_over_fusion": 11.893489351050643,
+        "ratio_p95_over_fusion": 20.615300887221878,
+        "component_p50_ms": {
+          "query_encoding_p50_ms": 30.953114999999997,
+          "search_p50_ms": 42.956209,
+          "assembly_p50_ms": 0.0490665,
+          "second_stage_p50_ms": 2185.8736870000002
+        }
+      },
+      "batch_32": {
+        "batch_mean_p50_ms": 890.081361328125,
+        "batch_mean_p95_ms": 954.2228055937501,
+        "mean_ms_per_query": 891.4392704774999,
+        "n_queries": 3200,
+        "n_batches": 100,
+        "n_reps": 3,
+        "ratio_p50_over_fusion": 75.55523593623212,
+        "ratio_p95_over_fusion": 79.08143789472956,
+        "component_p50_ms": {
+          "query_encoding_p50_ms": 1.1102529687499998,
+          "search_p50_ms": 2.2811961562499996,
+          "assembly_p50_ms": 0.03791246875,
+          "second_stage_p50_ms": 886.6401856093751
+        }
+      }
+    },
+    "jina-v3": {
+      "label": "jina-reranker-v3",
+      "batch_1": {
+        "p50_ms": 846.306484,
+        "p95_ms": 1438.036945,
+        "mean_ms": 902.854707245625,
+        "n_queries": 3200,
+        "n_reps": 3,
+        "ratio_p50_over_fusion": 4.4478505174963665,
+        "ratio_p95_over_fusion": 7.364157081261142,
+        "component_p50_ms": {
+          "query_encoding_p50_ms": 30.953114999999997,
+          "search_p50_ms": 42.956209,
+          "assembly_p50_ms": 0.0490665,
+          "second_stage_p50_ms": 771.9853754999999
+        }
+      },
+      "batch_32": {
+        "batch_mean_p50_ms": 821.8169128437501,
+        "batch_mean_p95_ms": 913.7453704687499,
+        "mean_ms_per_query": 831.9169567946874,
+        "n_queries": 3200,
+        "n_batches": 100,
+        "n_reps": 3,
+        "ratio_p50_over_fusion": 69.70654260830646,
+        "ratio_p95_over_fusion": 75.72550041050175,
+        "component_p50_ms": {
+          "query_encoding_p50_ms": 1.1102529687499998,
+          "search_p50_ms": 2.2811961562499996,
+          "assembly_p50_ms": 0.03791246875,
+          "second_stage_p50_ms": 818.321554375
+        }
+      }
+    },
+    "colbert": {
+      "label": "jina-colbert-v2",
+      "batch_1": {
+        "p50_ms": 893.7905605000001,
+        "p95_ms": 1599.445332,
+        "mean_ms": 964.473511846875,
+        "n_queries": 3200,
+        "n_reps": 3,
+        "ratio_p50_over_fusion": 4.705452859792875,
+        "ratio_p95_over_fusion": 8.201556150443897,
+        "component_p50_ms": {
+          "query_encoding_p50_ms": 30.953114999999997,
+          "search_p50_ms": 42.956209,
+          "assembly_p50_ms": 0.0490665,
+          "second_stage_p50_ms": 820.3607784999999
+        }
+      },
+      "batch_32": {
+        "batch_mean_p50_ms": 892.9148711875,
+        "batch_mean_p95_ms": 989.84284775,
+        "mean_ms_per_query": 894.0915868584375,
+        "n_queries": 3200,
+        "n_batches": 100,
+        "n_reps": 3,
+        "ratio_p50_over_fusion": 75.73578063726575,
+        "ratio_p95_over_fusion": 81.78154223361268,
+        "component_p50_ms": {
+          "query_encoding_p50_ms": 1.1102529687499998,
+          "search_p50_ms": 2.2811961562499996,
+          "assembly_p50_ms": 0.03791246875,
+          "second_stage_p50_ms": 889.514277046875
+        }
+      }
+    }
+  }
+}
