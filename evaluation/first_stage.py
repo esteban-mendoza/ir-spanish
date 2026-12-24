@@ -152,7 +152,11 @@ def measure(model_key: str, batch_sizes: list[int], limit: int, warmup: int) -> 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     raw_path = OUT_DIR / f"{model_key}_batch1.csv"
     with raw_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["model", "query_id", "latency_ms"])
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["model", "query_id", "latency_ms"],
+            lineterminator="\n",
+        )
         writer.writeheader()
         writer.writerows(rows)
 
@@ -211,6 +215,7 @@ def measure(model_key: str, batch_sizes: list[int], limit: int, warmup: int) -> 
                     "query_ids",
                     "latency_ms",
                 ],
+                lineterminator="\n",
             )
             writer.writeheader()
             writer.writerows(batch_rows)
@@ -387,7 +392,7 @@ def aggregate() -> None:
         "batch_32_qps",
     ]
     with (OUT_DIR / "summary.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 

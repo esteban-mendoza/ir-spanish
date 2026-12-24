@@ -216,40 +216,70 @@ Archivos: `results/e5/summary_all.md` y `summary_all.json` (tabla comparativa), 
 
 La tabla descriptiva está en `results/e4/baselines.md`: la mejor fusión (0.5517 / 0.9231) supera a `text-embedding-3-large` (0.476 / 0.916); el mejor reranker (0.5792 / 0.9039) la supera en nDCG@10 pero no en Recall@100.
 
-## E3: eficiencia de la segunda etapa
-
-Banco controlado de 500 consultas de prueba, tres repeticiones y orden intercalado, con los runs de contexto máximo (2026-11-08). La latencia se midió con lote 1 en una sola GPU y el throughput con lote 1 y 32. La fusión corre en CPU con un hilo; los rerankers, en `cuda:0`. Los tiempos excluyen la carga de modelos, la carga del corpus y la primera etapa; la evaluación de métricas queda fuera del cronómetro. Los valores son la mediana de las tres repeticiones; los intervalos son un *bootstrap* de 10 000 remuestras sobre las consultas.
-
-| Sistema | Mediana (ms) | P95 (ms) | Razón mediana | IC 95 % | Razón P95 | Throughput b1 rel. | Throughput b32 rel. | VRAM pico (MiB) | RSS pico (MiB) |
-| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| Fusión B1 (CombMNZ) | 1.875 | 2.069 | 1.000 | [1.000, 1.000] | 1.000 | 1.000 | 1.000 | — | 8 353 |
-| `bge-reranker-v2-m3` | 2 280.052 | 3 991.581 | 1 216.300 | [1 193.458, 1 249.642] | 1 929.276 | 0.0012 | 0.0237 | 5 560 | 9 400 |
-| `jina-reranker-v3` | 792.687 | 1 334.413 | 422.861 | [408.945, 435.104] | 644.970 | 0.0034 | 0.0253 | 3 153 | 8 377 |
-| `jina-colbert-v2` | 846.922 | 1 537.167 | 451.151 | [439.471, 464.807] | 743.366 | 0.0032 | 0.0233 | 5 709 | 8 292 |
-
-En la **segunda etapa**, la fusión es **dos o tres órdenes de magnitud más barata** que los rerankers. La mediana de latencia pasa de 1.9 ms a 0.79–2.28 s; los cross-encoders son 1 216 y 423 veces más lentos, y `jina-colbert-v2`, 451 veces. Con lote 32 la brecha se reduce a 40–43 veces, pero no desaparece. La ganancia de nDCG@10 de los cross-encoders (+0.025 a +0.028) se paga con ese costo; `jina-colbert-v2` queda por debajo de la fusión (0.5020) y es más costoso que `jina-reranker-v3` a contexto máximo.
-
-**Alcance del costo.** Estas razones son de la **segunda etapa**: suponen las listas de candidatos ya calculadas. La fusión necesita tres recuperadores de primera etapa (`e5-large`, `bge-m3` y `jina-v5-small`) y los rerankers solo uno (`jina-v5-small`). La codificación de los tres se midió aparte (sección siguiente): **57.53 ms/consulta con lote 1** y **2.41 ms/consulta con lote 32**; de ellos, **27.96 ms** y **1.28 ms** corresponden a los dos recuperadores extra de la fusión. Es una cota inferior: no incluye la búsqueda en los índices ni el costo de mantener tres índices. Sumando la codificación total, la fusión queda en **~59.4 ms** (lote 1) o **~23.8 ms** (lote 32), frente a 847–2 280 ms de los rerankers. La ventaja relativa baja de 1 216× a **~39×** frente a `bge-reranker-v2-m3`, **~14×** frente a `jina-reranker-v3` y **~15×** frente a `jina-colbert-v2` (lote 1); con lote 32, a ~42×, ~40× y ~43×. La ventaja se reduce, pero no desaparece.
-
-La razón de throughput del lote 1 no coincide exactamente con la inversa de la razón de latencia mediana porque el throughput usa la media de las latencias y es más sensible a valores atípicos. Por eso la comparación principal es la mediana y el p95; el throughput se reporta como complemento. La memoria también importa: `bge-reranker-v2-m3` reserva 5 832 MiB de VRAM y la fusión de seis listas con BordaFuse no cabe en 125 GiB (B2), mientras que B3, con cinco, queda al límite.
-
-Archivos: `results/efficiency/summary.csv`, `summary.json`, `summary.md`, `raw/` y `metadata/`.
-
 ## E3: primera etapa (codificación de consultas)
 
-La diferencia de primera etapa entre las dos rutas son los dos recuperadores extra de la fusión: `e5-large` y `bge-m3`. `jina-v5-small` es común y se cancela. Medimos la codificación de consultas sobre las mismas 500 consultas, con una GPU, lote 1 y lote 32.
+La corrida del 2026-12-23 al 24 usó una muestra fija y común de **3200 consultas de prueba**, más 50 de calentamiento (`results/efficiency/queries.csv` y `queries.json`). Las 3200 consultas forman 100 lotes completos de 32. La muestra se extrajo de las 170 055 consultas con listas en los tres recuperadores de la fusión y en el de candidatos para los reordenadores.
 
-| Modelo | Mediana b1 (ms) | P95 b1 (ms) | QPS b1 | QPS b32 | RSS pico (MiB) | VRAM pico (MiB) |
+La codificación se midió una vez por modelo en una GPU, con lote 1 y con lotes de 32. El cronómetro rodea la llamada completa, incluye los prefijos y la construcción de lotes, y excluye la carga del modelo. Con lote 1 se reportan P50 y P95 de las 3200 latencias individuales. Con lotes de 32 se reportan P50 y P95 de las 100 medias por consulta derivadas de las latencias de lote; no son percentiles de consultas individuales. Las rutas `e5+bge` y `tres modelos` suman las latencias de los mismos IDs o de los mismos lotes, pero no son una medición conjunta en un solo proceso.
+
+| Ruta | P50 b1 (ms/consulta) | P95 b1 (ms/consulta) | P50 de medias de lote b32 (ms/consulta) | P95 de medias de lote b32 (ms/consulta) |
+| --- | ---: | ---: | ---: | ---: |
+| `e5-large-instruct` | 14.769 | 14.954 | 0.670 | 0.732 |
+| `bge-m3` | 13.515 | 13.733 | 0.571 | 0.592 |
+| `jina-v5-small` | 30.953 | 31.215 | 1.110 | 1.143 |
+| `e5-large-instruct` + `bge-m3` | 28.294 | 28.629 | 1.239 | 1.297 |
+| Tres modelos | 59.269 | 59.753 | 2.355 | 2.429 |
+
+La ruta de tres modelos costó en media **59.365 ms/consulta** con lote 1 y **2.353 ms/consulta** con lote 32. El P95 sigue de cerca al P50 porque la distribución es estrecha; los atípicos del lote 1 se recogen en la media y en los QPS, disponibles en `summary.json`.
+
+Archivos: `results/first_stage/summary.{csv,json,md}`, `e5.json`, `bge.json`, `jina.json`, `{e5,bge,jina}_batch1.csv` y `{e5,bge,jina}_batch32.csv`.
+
+## E3: primera etapa (búsqueda)
+
+La búsqueda se midió sobre los índices planos sintéticos de 2 y 4 millones de vectores de 1 024 dimensiones, con las mismas 3200 consultas y un vector fijo por consulta. Se separó del costo de fusión y se midieron uno y tres índices. El cronómetro solo cubre la búsqueda. Hay tres repeticiones por escala y cada estadístico es la mediana de las tres; con lotes de 32 se usan las 100 medias por consulta derivadas de las latencias de lote.
+
+Los valores a 14 millones se obtienen extrapolando por separado cada estadístico con una recta ajustada a las medianas de 2 y 4 millones:
+
+| Lote | Índices | P50 (ms/consulta) | P95 (ms/consulta) |
+| --- | ---: | ---: | ---: |
+| 1 | Uno | 42.956 | 43.794 |
+| 1 | Tres | 127.571 | 130.103 |
+| 32 | Uno | 2.281 | 2.328 |
+| 32 | Tres | 6.792 | 6.954 |
+
+Archivos: `results/search_latency/summary.{json,md}`, `scale_{2000000,4000000}.json` y los CSV crudos por escala, repetición, lote y número de índices.
+
+## E3: segunda etapa (fusión y reordenamiento)
+
+Se midieron la fusión y los tres reordenadores con las mismas 3200 consultas, con las listas de candidatos ya calculadas. La fusión corre en CPU con un hilo y los reordenadores en `cuda:0`. Cada trabajador midió un solo tamaño de lote en su propio proceso, con 50 consultas de calentamiento, tres repeticiones y orden intercalado.
+
+La latencia es el tiempo de pared de la llamada completa en el worker, con sincronización de GPU: incluye la preparación de pares o documentos, la inferencia y el ordenamiento. Excluye la carga de modelos y datos, la primera etapa y la evaluación. El QPS usa el ciclo completo, incluidos los intervalos entre llamadas. El **P50 y el P95 del lote 1** son los de las 3200 latencias por consulta; los del **lote 32** son los de las 100 medias por consulta de cada repetición. En los dos casos se resume con la mediana de las tres repeticiones.
+
+| Sistema | P50 b1 (ms/consulta) | P95 b1 (ms/consulta) | P50 de medias de lote b32 (ms/consulta) | P95 de medias de lote b32 (ms/consulta) |
+| --- | ---: | ---: | ---: | ---: |
+| Fusión B1 (CombMNZ) | 1.895 | 2.101 | 1.879 | 1.932 |
+| `bge-reranker-v2-m3` | 2 185.874 | 3 943.750 | 886.640 | 950.771 |
+| `jina-reranker-v3` | 771.985 | 1 362.679 | 818.322 | 910.429 |
+| `jina-colbert-v2` | 820.361 | 1 526.200 | 889.514 | 986.510 |
+
+La fusión procesó entre **394 y 1 117 veces más consultas por segundo** que los reordenadores con lote 1 y entre **397 y 427 veces más** con lote 32. `bge-reranker-v2-m3` es el único que agrupa consultas en una misma inferencia con lote 32; la fusión, `jina-reranker-v3` y `jina-colbert-v2` agrupan las solicitudes pero procesan cada consulta por separado. Por eso los percentiles de lote 32 de esos tres sistemas describen una agrupación externa, no un batching de inferencia.
+
+La memoria se midió en procesos separados para lote 1 y lote 32. La base se toma después de cargar los insumos y las consultas de calentamiento y es la mediana de las tres repeticiones; el pico es el máximo. El RSS incluye modelos, datos y el banco de prueba, no los índices; el incremento activo es casi nulo porque el calentamiento ya reserva el espacio. La VRAM distingue memoria asignada y reservada.
+
+| Sistema | Lote | RSS base (MiB) | RSS pico (MiB) | VRAM asignada base (MiB) | VRAM asignada pico (MiB) | VRAM reservada pico (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `e5-large` | 14.649 | 15.965 | 67.27 | 1 436.70 | 2 358 | 1 113 |
-| `bge-m3` | 13.306 | 14.813 | 73.93 | 1 700.67 | 4 077 | 1 111 |
-| `jina-v5-small` | 29.574 | 31.774 | 33.40 | 890.70 | 2 209 | 1 275 |
+| Fusión B1 | 1 | 6 960.8 | 6 969.5 | — | — | — |
+| Fusión B1 | 32 | 6 974.2 | 6 974.3 | — | — | — |
+| `bge-reranker-v2-m3` | 1 | 7 973.1 | 7 974.1 | 2 175.1 | 5 732.7 | 20 786 |
+| `bge-reranker-v2-m3` | 32 | 7 965.2 | 7 979.9 | 2 175.1 | 6 190.8 | 23 326 |
+| `jina-reranker-v3` | 1 | 7 985.1 | 7 995.1 | 1 146.5 | 3 476.3 | 5 704 |
+| `jina-reranker-v3` | 32 | 7 962.7 | 7 992.3 | 1 146.5 | 3 476.3 | 5 704 |
+| `jina-colbert-v2` | 1 | 7 982.3 | 7 985.8 | 1 078.7 | 6 288.7 | 9 152 |
+| `jina-colbert-v2` | 32 | 7 972.4 | 7 973.4 | 1 078.7 | 6 288.7 | 9 152 |
 
-Costo adicional de los dos recuperadores extra (e5 + bge): **27.96 ms/consulta en lote 1** y **1.28 ms/consulta en lote 32**. Codificación total de la primera etapa (e5 + bge + jina): **57.53 ms/consulta en lote 1** y **2.41 ms/consulta en lote 32**.
+El pico reservado de `bge-reranker-v2-m3` con lote 32 llega a 23 326 MiB, cerca de los 24 564 MiB de la GPU. La memoria de los índices es un componente distinto y no se incluye en estas cifras.
 
-Es una **cota inferior** de la primera etapa: no incluye la búsqueda en los índices ni el costo de almacenar y mantener tres índices. Con esa cota, el costo de la fusión queda en ~59.4 ms/consulta (lote 1) o ~23.8 ms (lote 32) frente a 847–2 280 ms de los rerankers. La ventaja relativa baja de 1 216× a ~39× en el caso más desfavorable, pero sigue siendo de varias veces. Para el costo total habría que medir la búsqueda en los índices; no está incluida.
-
-Archivos: `results/first_stage/summary.csv`, `summary.json`, `summary.md`, `e5.json`, `bge.json`, `jina.json`, `e5_batch1.csv`, `bge_batch1.csv`, `jina_batch1.csv`.
+Archivos: `results/efficiency/summary.{csv,json,md}`, `batch{1,32}/raw/` y `batch{1,32}/metadata/`. La validación de cobertura y conteos está en `logs/cost_3200_validate.log`.
 
 ## E3: codificación de documentos e índices
 
@@ -263,15 +293,15 @@ Medimos la codificación de **20 000 documentos** en una muestra estratificada p
 
 La ruta de un modelo (`jina-v5-small`) tarda **18.25 h** y su índice ocupa **53.59 GiB**; la de tres modelos tarda **31.56 h** y ocupa **160.76 GiB**. El costo adicional de `e5-large` + `bge-m3` es **13.31 h** y **107.18 GiB**. El espacio medido coincide con el cálculo: 4 096 bytes por vector (1 024 dimensiones en float32) y una sobrecarga de 45 bytes en un índice de 20 000 vectores.
 
-La codificación de consultas de esta misma sesión dio 14.80 ms (`e5-large`), 13.19 ms (`bge-m3`) y 30.31 ms (`jina-v5-small`) en lote 1; la ruta de un modelo queda en 30.31 ms y la de tres en 58.30 ms. En lote 32 son 1.09 y 2.19 ms por consulta. Son valores compatibles con la medición anterior de `results/first_stage/`; la diferencia es de 1–3 %.
-
 La codificación de documentos es un costo **fuera de línea**: no se suma al costo por consulta. La medición se hizo en una GPU; la producción usó dos, pero no medimos el escalamiento a dos GPU.
+
+La parte de codificación de consultas de `results/encoding_cost/query/` pertenece a la muestra anterior de 500 consultas y queda como antecedente; la medición vigente es la de `results/first_stage/`.
 
 Archivos: `results/encoding_cost/summary.{json,csv,md}`, `sample.json`, `docs/`, `query/`, `index/` y `raw/`.
 
 ## Índices y almacenamiento
 
-Los 8 353 MiB de RSS de la fusión son los tres *runs* cargados, no los índices. El corpus tiene 14 047 759 documentos y los tres modelos densos producen vectores de 1 024 dimensiones; con `faiss.IndexFlatIP`:
+La memoria de los índices es independiente de la muestra de consultas y no se repitió en la corrida de 3200. Los valores siguientes son los de la medición con índices proxy. El corpus tiene 14 047 759 documentos y los tres modelos densos producen vectores de 1 024 dimensiones; con `faiss.IndexFlatIP`:
 
 | Representación | Un índice | Tres índices |
 | --- | ---: | ---: |
@@ -302,20 +332,9 @@ RSS del proceso durante la construcción: 20.9–22.0 GiB con 2 M y 33.2–34.0 
 
 Archivos: `results/scaled_efficiency/memtrace_{2000000,4000000}.csv`, `scale_{2000000,4000000}.json`.
 
-### Comparación de cómputo de extremo a extremo (extrapolada a 14 M)
+### Composición de extremo a extremo (pendiente)
 
-Sumando los componentes medidos por separado y extrapolando la búsqueda con el ajuste lineal, el costo por consulta a 14 M en lote 1 sería:
-
-| Ruta | Codificación | Búsqueda | Segunda etapa | Total | Razón frente a F3 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| F3 (tres índices + fusión) | 57.5 ms | 125.7 ms | 8.2 ms | **191.4 ms** | 1.00 |
-| `bge-reranker-v2-m3` | 29.6 ms | 41.9 ms | 2 280.1 ms | 2 351.6 ms | 12.3× |
-| `jina-reranker-v3` | 29.6 ms | 41.9 ms | 792.7 ms | 864.2 ms | 4.5× |
-| `jina-colbert-v2` | 29.6 ms | 41.9 ms | 846.9 ms | 918.4 ms | 4.8× |
-
-La ventaja de la fusión baja a **4.5–12.3×** cuando se incluye la búsqueda, porque a 14 M la búsqueda en tres índices (125.7 ms) pesa más que la fusión misma (8.2 ms). Es una **extrapolación** de componentes medidos: la codificación es real a 14 M, el reranker es real, y la búsqueda viene del ajuste lineal de 2 M y 4 M. No hay una ejecución a 14 M con tres índices porque no caben.
-
-Con esto, la conclusión del experimento 3 queda en dos planos: la fusión es **4.5–12.3× más barata en cómputo** por consulta, y **no es desplegable** en este servidor con índices planos (44.7 GiB por GPU frente a 24). El reranker es más caro pero cabe.
+Los componentes de esta corrida están medidos por separado, con P50 y P95. La estimación de extremo a extremo anterior se retira: usaba la muestra de 500 consultas y otra frontera temporal. No se recompone aquí el total: sumar percentiles de componentes no produce el percentil de la suma, y el replanteamiento de esa composición corresponde a la actualización de la tesis.
 
 Una variante comprimida (SQ8, IVF-PQ) requeriría reconstruir los índices y repetir la evaluación; no se puede extrapolar.
 

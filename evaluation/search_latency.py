@@ -224,7 +224,11 @@ def measure_scale(
             path = OUT_DIR / f"scale_{n_docs}_{request_kind}_{suffix}.csv"
             rows_out = raw[(request_kind, count)]
             with path.open("w", newline="", encoding="utf-8") as handle:
-                writer = csv.DictWriter(handle, fieldnames=list(rows_out[0]))
+                writer = csv.DictWriter(
+                    handle,
+                    fieldnames=list(rows_out[0]),
+                    lineterminator="\n",
+                )
                 writer.writeheader()
                 writer.writerows(rows_out)
             try:

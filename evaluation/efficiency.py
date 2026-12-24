@@ -309,7 +309,11 @@ def ensure_queries(seed: int = SEED) -> None:
     warmup_ids, measure_ids = sample[:n_warmup], sample[n_warmup:]
 
     with QUERIES_PATH.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["query_id", "split", "query", "n_chars"])
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["query_id", "split", "query", "n_chars"],
+            lineterminator="\n",
+        )
         writer.writeheader()
         for split, ids in (("warmup", warmup_ids), ("measure", measure_ids)):
             for query_id in ids:
@@ -815,7 +819,7 @@ def _write_latency_rows(
             "latency_ms",
         ]
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return path
@@ -1072,7 +1076,10 @@ def _memory_summary(entries: list[dict]) -> dict[str, float]:
         "rss_baseline_mib": statistics.median(
             entry["rss_baseline_mib"] for entry in entries
         ),
-        "rss_peak_mib": max(entry["rss_peak_mib"] for entry in entries),
+        "rss_peak_mib": max(
+            max(entry["rss_peak_mib"], entry["rss_baseline_mib"])
+            for entry in entries
+        ),
         "rss_peak_increment_mib": max(
             entry["rss_peak_increment_mib"] for entry in entries
         ),
@@ -1080,7 +1087,11 @@ def _memory_summary(entries: list[dict]) -> dict[str, float]:
             entry["vram_allocated_baseline_mib"] for entry in entries
         ),
         "vram_allocated_peak_mib": max(
-            entry["vram_allocated_peak_mib"] for entry in entries
+            max(
+                entry["vram_allocated_peak_mib"],
+                entry["vram_allocated_baseline_mib"],
+            )
+            for entry in entries
         ),
         "vram_allocated_peak_increment_mib": max(
             entry["vram_allocated_peak_increment_mib"] for entry in entries
@@ -1089,7 +1100,11 @@ def _memory_summary(entries: list[dict]) -> dict[str, float]:
             entry["vram_reserved_baseline_mib"] for entry in entries
         ),
         "vram_reserved_peak_mib": max(
-            entry["vram_reserved_peak_mib"] for entry in entries
+            max(
+                entry["vram_reserved_peak_mib"],
+                entry["vram_reserved_baseline_mib"],
+            )
+            for entry in entries
         ),
         "vram_reserved_peak_increment_mib": max(
             entry["vram_reserved_peak_increment_mib"] for entry in entries
@@ -1321,7 +1336,11 @@ def aggregate(_args: argparse.Namespace) -> None:
     )
     summary_path = OUT_DIR / "summary.csv"
     with summary_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=SUMMARY_FIELDS)
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=SUMMARY_FIELDS,
+            lineterminator="\n",
+        )
         writer.writeheader()
         writer.writerows(flat_rows)
     with (OUT_DIR / "summary.json").open("w", encoding="utf-8") as handle:
@@ -1370,7 +1389,8 @@ def aggregate(_args: argparse.Namespace) -> None:
         "## Memoria",
         "",
         "RSS en MiB; VRAM en MiB. La base se toma después de cargar los insumos "
-        "y calentar; el pico es el máximo de las repeticiones y el incremento "
+        "y calentar. La base es la mediana de las tres repeticiones; el pico es "
+        "el máximo y el incremento "
         "corresponde al máximo registrado durante la medición.",
         "",
         "| Sistema | Lote | RSS base | RSS pico | RSS incremento | VRAM asignada base | VRAM asignada pico | VRAM asignada incremento | VRAM reservada pico |",

@@ -23,6 +23,12 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-12-24 — Costo del experimento 3 con muestra de 3200 consultas
+
+- **Cambios:** `evaluation/measurement.py`, `evaluation/efficiency.py`, `evaluation/first_stage.py`, `evaluation/search_latency.py`, `scripts/run_cost_3200.sh`, los resultados de las tres etapas y `notes/results.md` adoptan una muestra común de 3200 consultas, 100 lotes de 32 por repetición, P50/P95 y memoria base-pico por escenario. `README.md` documenta el protocolo y la reproducción.
+- **Decisiones:** los cuantiles del lote 32 son los de las medias derivadas de los lotes, no de consultas individuales; la memoria se mide en procesos separados; la búsqueda se separa de la fusión. La memoria de índices y la codificación fuera de línea se conservan porque no dependen de la muestra, y la composición de extremo a extremo queda pendiente para el replanteamiento de la tesis.
+- **Estado / pendientes:** corrida completa y validada; la tesis no se modificó.
+
 ## 2026-12-22 — Remisión de la tabla de contrastes del apéndice
 
 - **Cambios:** `analysis/generar-tablas-apendice.py` actualiza el pie de `tab:ap-e2` para remitir el orden de nDCG@10 de los algoritmos a `tab:resultados-algoritmos`.

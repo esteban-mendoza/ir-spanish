@@ -88,6 +88,35 @@ limit. The measured truncation of the previous caps is in
 | **Experiment 3** | Fusion vs. rerankers — how do rank fusion methods compare against Jina-ColBERT-v2 (late interaction), bge-reranker-v2-m3, and jina-reranker-v3 (cross-encoders)? |
 | **Experiment 4** | Open-source hybrid systems vs. proprietary baselines reported on MessIRve                                                                                        |
 
+## Cost measurements (Experiment 3)
+
+The online cost benchmark uses a fixed sample of **3,200 test queries plus 50 warmup queries**, with 100 complete batches of 32. The same query IDs are used for query encoding, search latency, and the second stage; the sample is stored in `results/efficiency/queries.csv`. The run of 2026-12-23/24 is documented in `notes/results.md`.
+
+- **Query encoding:** one pass per model on one GPU with batch size 1 and 32. The timer covers the complete call, including prompt construction and batching.
+- **Search latency:** one and three synthetic flat indexes at 2M and 4M vectors, extrapolated to 14M; the same 3,200 query IDs are used with one fixed random vector per query, and search is timed separately from fusion.
+- **Second stage:** fusion in CPU with one thread and rerankers on `cuda:0`, measured in separate processes for batch size 1 and 32. The timer covers the full worker call (preparation, inference, and ordering), with GPU synchronization; it excludes model/data loading, first-stage retrieval, and evaluation. QPS measures the complete loop, including gaps between calls.
+- **Memory:** each batch size runs in its own process. The baseline is captured after loading inputs and warmup, and the table reports baseline, peak, and increment for RSS, allocated VRAM, and reserved VRAM.
+
+For batch size 1, the reported P50 and P95 are empirical quantiles of the 3,200 individual latencies. For batch size 32, they are quantiles of the 100 averages derived from batch latencies, summarized by the median across three repetitions. They are **not** percentiles of individual query latencies. With batch size 32, only `bge-reranker-v2-m3` groups queries in one model pass; fusion, `jina-reranker-v3`, and `jina-colbert-v2` group requests but process queries sequentially.
+
+Index-memory measurements and offline document encoding do not depend on the query sample and were not rerun; the earlier measurements remain valid for those components.
+
+### Reproduce
+
+On the IIMAS server, with the `proyecto` environment Python:
+
+```bash
+bash scripts/run_cost_3200.sh
+```
+
+The script writes one log per stage under `logs/cost_3200_*.log`; the driver log is `logs/run_cost_3200_master.log`. The sample can be regenerated with:
+
+```bash
+python -m evaluation.efficiency --mode regenerate
+```
+
+The second-stage runner skips workers whose metadata already exists, so an interrupted run can be resumed; use `--force` to replace a worker. Query-encoding, search, and validation code live in `evaluation/first_stage.py`, `evaluation/search_latency.py`, and `evaluation/measurement.py`. Unit tests run with `python -m unittest discover -s tests`. Structured results are under `results/efficiency/`, `results/first_stage/`, and `results/search_latency/`.
+
 ## Metrics
 
 | Metric           | Description                                                                                                                              |
