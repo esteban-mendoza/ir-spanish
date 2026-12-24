@@ -18,12 +18,12 @@
 
 ## Memoria
 
-RSS en MiB; VRAM en MiB. La base se toma después de cargar los insumos y calentar; el pico es el máximo de las repeticiones y el incremento corresponde al máximo registrado durante la medición.
+RSS en MiB; VRAM en MiB. La base se toma después de cargar los insumos y calentar. La base es la mediana de las tres repeticiones; el pico es el máximo y el incremento corresponde al máximo registrado durante la medición.
 
 | Sistema | Lote | RSS base | RSS pico | RSS incremento | VRAM asignada base | VRAM asignada pico | VRAM asignada incremento | VRAM reservada pico |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Fusion B1 (CombMNZ) | 1 | 6960.8 | 6969.5 | 0.2 | 0.0 | 0.0 | 0.0 | 0.0 |
-| Fusion B1 (CombMNZ) | 32 | 6974.2 | 6974.1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Fusion B1 (CombMNZ) | 32 | 6974.2 | 6974.3 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 | bge-reranker-v2-m3 | 1 | 7973.1 | 7974.1 | 0.0 | 2175.1 | 5732.7 | 3557.6 | 20786.0 |
 | bge-reranker-v2-m3 | 32 | 7965.2 | 7979.9 | 0.0 | 2175.1 | 6190.8 | 4015.8 | 23326.0 |
 | jina-reranker-v3 | 1 | 7985.1 | 7995.1 | 0.1 | 1146.5 | 3476.3 | 2329.8 | 5704.0 |

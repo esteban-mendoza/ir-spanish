@@ -40,7 +40,7 @@
         "batch_mean_p95_ms": 1.93236703125,
         "mean_ms_per_query": 2.0837905215625,
         "rss_baseline_mib": 6974.1640625,
-        "rss_peak_mib": 6974.078125,
+        "rss_peak_mib": 6974.265625,
         "rss_peak_increment_mib": 0.0,
         "vram_allocated_baseline_mib": 0.0,
         "vram_allocated_peak_mib": 0.0,

@@ -1,3 +1,8 @@
 10:19:08 | INFO | Loading faiss with AVX512 support.
 10:19:08 | INFO | Successfully loaded faiss with AVX512 support.
 10:19:08 | INFO | Wrote /home/jmendoza/ir-spanish/results/efficiency/summary.csv, summary.json and summary.md
+
+[2026-12-24T10:44:54-06:00] Reagregación tras normalizar CSV y corregir el pico absoluto
+10:44:57 | INFO | Loading faiss with AVX512 support.
+10:44:57 | INFO | Successfully loaded faiss with AVX512 support.
+10:44:57 | INFO | Wrote /home/jmendoza/ir-spanish/results/efficiency/summary.csv, summary.json and summary.md
