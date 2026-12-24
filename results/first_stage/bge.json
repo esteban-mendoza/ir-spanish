@@ -2,15 +2,20 @@
   "model": "bge",
   "name": "BAAI/bge-m3",
   "max_length": 8192,
-  "n": 500,
-  "load_seconds": 6.229541942477226,
-  "median_ms": 13.306071,
-  "p95_ms": 14.813059,
+  "n": 3200,
+  "load_seconds": 9.177861895877868,
+  "median_ms": 13.515281,
+  "p95_ms": 13.733286,
+  "mean_ms": 13.566406073125,
   "batch_qps": {
-    "1": 73.93386687471775,
-    "32": 1700.6653768253561
+    "1": 73.71148958757739,
+    "32": 1767.2427333077408
   },
-  "peak_rss_mib": 4076.671875,
-  "peak_vram_allocated_mib": 1111.185546875,
-  "peak_vram_reserved_mib": 1138.0
+  "peak_rss_mib": 4079.1640625,
+  "peak_vram_allocated_mib": 1114.14013671875,
+  "peak_vram_reserved_mib": 1138.0,
+  "batch_32_n_batches": 100,
+  "batch_32_mean_ms_per_query": 0.5652096653124999,
+  "batch_32_batch_mean_p50_ms": 0.570704640625,
+  "batch_32_batch_mean_p95_ms": 0.59214753125
 }

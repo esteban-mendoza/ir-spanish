@@ -1,0 +1,84 @@
+{
+  "n_queries": 3200,
+  "n_reps": 3,
+  "scales": {
+    "2000000": {
+      "batch_1": {
+        "one_index": {
+          "p50_ms": 6.382897,
+          "p95_ms": 6.434295,
+          "mean_ms": 6.386252401875001
+        },
+        "three_indexes": {
+          "p50_ms": 19.17971,
+          "p95_ms": 19.323113,
+          "mean_ms": 19.190094643125
+        }
+      },
+      "batch_32": {
+        "one_index": {
+          "batch_mean_p50_ms": 0.33875971875,
+          "batch_mean_p95_ms": 0.34335353125,
+          "mean_ms_per_query": 0.33753916625
+        },
+        "three_indexes": {
+          "batch_mean_p50_ms": 1.01747471875,
+          "batch_mean_p95_ms": 1.02758321875,
+          "mean_ms_per_query": 1.0141388753125
+        }
+      }
+    },
+    "4000000": {
+      "batch_1": {
+        "one_index": {
+          "p50_ms": 12.478449,
+          "p95_ms": 12.660866,
+          "mean_ms": 12.401794294375
+        },
+        "three_indexes": {
+          "p50_ms": 37.244962,
+          "p95_ms": 37.786431,
+          "mean_ms": 37.0016545475
+        }
+      },
+      "batch_32": {
+        "one_index": {
+          "batch_mean_p50_ms": 0.662499125,
+          "batch_mean_p95_ms": 0.67413596875,
+          "mean_ms_per_query": 0.6621057034375001
+        },
+        "three_indexes": {
+          "batch_mean_p50_ms": 1.979814765625,
+          "batch_mean_p95_ms": 2.01533025,
+          "mean_ms_per_query": 1.9782163365624998
+        }
+      }
+    }
+  },
+  "extrapolated_14m": {
+    "batch_1": {
+      "one_index": {
+        "p50_ms": 42.956209,
+        "p95_ms": 43.793721000000005,
+        "mean_ms": 42.479503756875
+      },
+      "three_indexes": {
+        "p50_ms": 127.571222,
+        "p95_ms": 130.10302099999998,
+        "mean_ms": 126.05945406937502
+      }
+    },
+    "batch_32": {
+      "one_index": {
+        "batch_mean_p50_ms": 2.2811961562499996,
+        "batch_mean_p95_ms": 2.3280481562500004,
+        "mean_ms_per_query": 2.284938389375
+      },
+      "three_indexes": {
+        "batch_mean_p50_ms": 6.791515,
+        "batch_mean_p95_ms": 6.954065406249999,
+        "mean_ms_per_query": 6.798603642812499
+      }
+    }
+  }
+}

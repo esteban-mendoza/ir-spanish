@@ -1,35 +1,86 @@
 {
-  "models": [
+  "sample": {
+    "seed": 42,
+    "n_measure": 3200,
+    "n_warmup": 50,
+    "eligible_queries": 170055,
+    "measure_sha256": "22112fe5b8c34600af13b6b4a62c0d4393b744b3fba777ab1db88bc8d1b3cc39",
+    "warmup_sha256": "4555483d9565b4702ac81541ecaaa3a279325ee87dd4b0dd31e513f56d9f2f5f"
+  },
+  "routes": [
     {
-      "model": "e5",
-      "median_ms": 14.649438499999999,
-      "p95_ms": 15.965461,
-      "batch_1_qps": 67.27304751102524,
-      "batch_32_qps": 1436.697104157974,
-      "peak_rss_mib": 2358.42578125,
-      "peak_vram_allocated_mib": 1112.85205078125
+      "route": "e5",
+      "label": "e5-large-instruct",
+      "n_queries": 3200,
+      "batch_1_query_p50_ms": 14.768701499999999,
+      "batch_1_query_p95_ms": 14.954341,
+      "batch_1_query_mean_ms": 14.79597875875,
+      "batch_32_batch_mean_p50_ms": 0.6704289999999999,
+      "batch_32_batch_mean_p95_ms": 0.7315940625,
+      "batch_32_mean_ms_per_query": 0.6754408856249999,
+      "batch_32_n_batches": 100,
+      "batch_1_qps": 67.58593103606769,
+      "batch_32_qps": 1480.5144628973394
     },
     {
-      "model": "bge",
-      "median_ms": 13.306071,
-      "p95_ms": 14.813059,
-      "batch_1_qps": 73.93386687471775,
-      "batch_32_qps": 1700.6653768253561,
-      "peak_rss_mib": 4076.671875,
-      "peak_vram_allocated_mib": 1111.185546875
+      "route": "bge",
+      "label": "bge-m3",
+      "n_queries": 3200,
+      "batch_1_query_p50_ms": 13.515281,
+      "batch_1_query_p95_ms": 13.733286,
+      "batch_1_query_mean_ms": 13.566406073125,
+      "batch_32_batch_mean_p50_ms": 0.570704640625,
+      "batch_32_batch_mean_p95_ms": 0.59214753125,
+      "batch_32_mean_ms_per_query": 0.5652096653124999,
+      "batch_32_n_batches": 100,
+      "batch_1_qps": 73.71148958757738,
+      "batch_32_qps": 1769.2549532873043
     },
     {
-      "model": "jina",
-      "median_ms": 29.573850999999998,
-      "p95_ms": 31.7744,
-      "batch_1_qps": 33.4043007212226,
-      "batch_32_qps": 890.697717814226,
-      "peak_rss_mib": 2209.125,
-      "peak_vram_allocated_mib": 1275.072265625
+      "route": "jina",
+      "label": "jina-v5-small",
+      "n_queries": 3200,
+      "batch_1_query_p50_ms": 30.953114999999997,
+      "batch_1_query_p95_ms": 31.2152,
+      "batch_1_query_mean_ms": 31.002480936875,
+      "batch_32_batch_mean_p50_ms": 1.1102529687499998,
+      "batch_32_batch_mean_p95_ms": 1.142641625,
+      "batch_32_mean_ms_per_query": 1.11265828375,
+      "batch_32_n_batches": 100,
+      "batch_1_qps": 32.25548310266289,
+      "batch_32_qps": 898.7485327747644
+    },
+    {
+      "route": "e5+bge",
+      "label": "e5-large-instruct + bge-m3",
+      "n_queries": 3200,
+      "batch_1_query_p50_ms": 28.293763,
+      "batch_1_query_p95_ms": 28.629489,
+      "batch_1_query_mean_ms": 28.362384831875,
+      "batch_32_batch_mean_p50_ms": 1.2392213593749999,
+      "batch_32_batch_mean_p95_ms": 1.2968154374999998,
+      "batch_32_mean_ms_per_query": 1.2406505509375,
+      "batch_32_n_batches": 100,
+      "batch_1_qps": 35.25796599713831,
+      "batch_32_qps": 806.0287397159079
+    },
+    {
+      "route": "all",
+      "label": "tres modelos",
+      "n_queries": 3200,
+      "batch_1_query_p50_ms": 59.26881349999999,
+      "batch_1_query_p95_ms": 59.752793,
+      "batch_1_query_mean_ms": 59.36486576874999,
+      "batch_32_batch_mean_p50_ms": 2.354854328125,
+      "batch_32_batch_mean_p95_ms": 2.42905321875,
+      "batch_32_mean_ms_per_query": 2.3533088346874997,
+      "batch_32_n_batches": 100,
+      "batch_1_qps": 16.84498039455529,
+      "batch_32_qps": 424.93360210955564
     }
   ],
-  "extra_encoding_ms_per_query_batch32": 1.284046088,
-  "jina_encoding_ms_per_query_batch32": 1.12271535,
-  "total_encoding_ms_per_query_batch32": 2.406761438,
-  "note": "Codificación de consultas de e5-large, bge-m3 y jina-v5. La diferencia entre rutas es e5 + bge; jina es común y se cancela. No incluye la búsqueda en los índices ni el costo de mantener tres índices."
+  "extra_encoding_ms_per_query_batch32": 1.2406505509375,
+  "jina_encoding_ms_per_query_batch32": 1.11265828375,
+  "total_encoding_ms_per_query_batch32": 2.3533088346874997,
+  "note": "Codificación de consultas de e5-large, bge-m3 y jina-v5. La diferencia entre rutas es e5 + bge; jina es común y se cancela. En lotes de 32, los percentiles son los de las medias derivadas de las latencias de lote, no los de consultas individuales."
 }

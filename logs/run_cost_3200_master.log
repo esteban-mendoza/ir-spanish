@@ -1,0 +1,20 @@
+[2026-12-23T14:46:21-06:00] Inicio regenerate: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.efficiency --mode regenerate
+[2026-12-23T14:46:25-06:00] Fin regenerate
+[2026-12-23T14:46:25-06:00] Inicio first_stage_e5: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.first_stage --model e5
+[2026-12-23T14:47:28-06:00] Fin first_stage_e5
+[2026-12-23T14:47:28-06:00] Inicio first_stage_bge: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.first_stage --model bge
+[2026-12-23T14:48:30-06:00] Fin first_stage_bge
+[2026-12-23T14:48:30-06:00] Inicio first_stage_jina: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.first_stage --model jina
+[2026-12-23T14:50:28-06:00] Fin first_stage_jina
+[2026-12-23T14:50:28-06:00] Inicio first_stage_aggregate: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.first_stage --aggregate
+[2026-12-23T14:50:30-06:00] Fin first_stage_aggregate
+[2026-12-23T14:50:30-06:00] Inicio search_2000000: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.search_latency --n 2000000
+[2026-12-23T14:56:48-06:00] Fin search_2000000
+[2026-12-23T14:56:48-06:00] Inicio search_4000000: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.search_latency --n 4000000
+[2026-12-23T15:09:07-06:00] Fin search_4000000
+[2026-12-23T15:09:07-06:00] Inicio search_aggregate: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.search_latency --aggregate
+[2026-12-23T15:09:10-06:00] Fin search_aggregate
+[2026-12-23T15:09:10-06:00] Inicio second_stage: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.efficiency --mode run --reps 3 --batch 1,32
+[2026-12-24T10:19:05-06:00] Fin second_stage
+[2026-12-24T10:19:05-06:00] Inicio second_stage_aggregate: /home/jmendoza/miniconda3/envs/proyecto/bin/python -m evaluation.efficiency --mode aggregate
+[2026-12-24T10:19:09-06:00] Fin second_stage_aggregate

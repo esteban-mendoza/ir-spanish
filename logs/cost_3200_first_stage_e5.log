@@ -1,0 +1,44 @@
+14:46:30 | INFO | Loading intfloat/multilingual-e5-large-instruct ...
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/modules.json "HTTP/1.1 200 OK"
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/config_sentence_transformers.json "HTTP/1.1 200 OK"
+14:46:31 | INFO | Loading SentenceTransformer model from intfloat/multilingual-e5-large-instruct.
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/config_sentence_transformers.json "HTTP/1.1 200 OK"
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/README.md "HTTP/1.1 200 OK"
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+14:46:31 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/modules.json "HTTP/1.1 200 OK"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/sentence_bert_config.json "HTTP/1.1 404 Not Found"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/sentence_roberta_config.json "HTTP/1.1 404 Not Found"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/sentence_distilbert_config.json "HTTP/1.1 404 Not Found"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/sentence_camembert_config.json "HTTP/1.1 404 Not Found"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/sentence_albert_config.json "HTTP/1.1 404 Not Found"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/sentence_xlm-roberta_config.json "HTTP/1.1 307 Temporary Redirect"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/sentence_xlm-roberta_config.json "HTTP/1.1 200 OK"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+14:46:32 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/config.json "HTTP/1.1 200 OK"
+Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 44274.53it/s]
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/tokenizer_config.json "HTTP/1.1 200 OK"
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/config.json "HTTP/1.1 200 OK"
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+14:46:33 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/config.json "HTTP/1.1 200 OK"
+14:46:34 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+14:46:34 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/tokenizer_config.json "HTTP/1.1 200 OK"
+14:46:34 | INFO | HTTP Request: GET https://huggingface.co/api/models/intfloat/multilingual-e5-large-instruct/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+14:46:34 | INFO | HTTP Request: GET https://huggingface.co/api/models/intfloat/multilingual-e5-large-instruct/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+14:46:36 | INFO | HTTP Request: GET https://huggingface.co/api/models/intfloat/multilingual-e5-large-instruct "HTTP/1.1 200 OK"
+14:46:36 | INFO | HTTP Request: HEAD https://huggingface.co/intfloat/multilingual-e5-large-instruct/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+14:46:36 | INFO | HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/intfloat/multilingual-e5-large-instruct/274baa43b0e13e37fafa6428dbc7938e62e5c439/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+14:46:36 | INFO | HTTP Request: GET https://huggingface.co/api/models/intfloat/multilingual-e5-large-instruct "HTTP/1.1 200 OK"
+14:46:37 | INFO | Loaded intfloat/multilingual-e5-large-instruct in 6.4s
+14:47:27 | INFO | Wrote /home/jmendoza/ir-spanish/results/first_stage/e5_batch1.csv and /home/jmendoza/ir-spanish/results/first_stage/e5.json
+14:47:27 | INFO | RAM (peak RSS): 2.3 GB

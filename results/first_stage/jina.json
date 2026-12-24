@@ -2,15 +2,20 @@
   "model": "jina",
   "name": "jinaai/jina-embeddings-v5-text-small-retrieval",
   "max_length": 32768,
-  "n": 500,
-  "load_seconds": 4.365890488028526,
-  "median_ms": 29.573850999999998,
-  "p95_ms": 31.7744,
+  "n": 3200,
+  "load_seconds": 7.584105401998386,
+  "median_ms": 30.953114999999997,
+  "p95_ms": 31.2152,
+  "mean_ms": 31.002480936875,
   "batch_qps": {
-    "1": 33.4043007212226,
-    "32": 890.697717814226
+    "1": 32.25548310266289,
+    "32": 898.2191644117268
   },
-  "peak_rss_mib": 2209.125,
-  "peak_vram_allocated_mib": 1275.072265625,
-  "peak_vram_reserved_mib": 1362.0
+  "peak_rss_mib": 2209.8984375,
+  "peak_vram_allocated_mib": 1282.138671875,
+  "peak_vram_reserved_mib": 1362.0,
+  "batch_32_n_batches": 100,
+  "batch_32_mean_ms_per_query": 1.11265828375,
+  "batch_32_batch_mean_p50_ms": 1.1102529687499998,
+  "batch_32_batch_mean_p95_ms": 1.142641625
 }
