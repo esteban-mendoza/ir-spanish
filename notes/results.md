@@ -264,6 +264,8 @@ La latencia es el tiempo de pared de la llamada completa en el worker, con sincr
 
 La fusión procesó entre **394 y 1 117 veces más consultas por segundo** que los reordenadores con lote 1 y entre **397 y 427 veces más** con lote 32. `bge-reranker-v2-m3` es el único que agrupa consultas en una misma inferencia con lote 32; la fusión, `jina-reranker-v3` y `jina-colbert-v2` agrupan las solicitudes pero procesan cada consulta por separado. Por eso los percentiles de lote 32 de esos tres sistemas describen una agrupación externa, no un batching de inferencia.
 
+Las razones de P50 reordenador/fusión, recalculadas con el remuestreo de consultas dentro de cada repetición, son 1 153.4 para `bge-reranker-v2-m3` con IC 95 % [1 137.2, 1 180.3], 407.3 para `jina-reranker-v3` con [403.6, 410.8] y 432.9 para `jina-colbert-v2` con [428.9, 437.0]. Las razones de P95 son 1 877.5, 649.3 y 726.6, y la fusión procesa 425.5, 397.1 y 426.9 veces más consultas por segundo con lote 32. Archivos: `results/efficiency/stage_comparisons.{json,md}`.
+
 La memoria se midió en procesos separados para lote 1 y lote 32. La base se toma después de cargar los insumos y las consultas de calentamiento y es la mediana de las tres repeticiones; el pico es el máximo. El RSS incluye modelos, datos y el banco de prueba, no los índices; el incremento activo es casi nulo porque el calentamiento ya reserva el espacio. La VRAM distingue memoria asignada y reservada.
 
 | Sistema | Lote | RSS base (MiB) | RSS pico (MiB) | VRAM asignada base (MiB) | VRAM asignada pico (MiB) | VRAM reservada pico (MiB) |
@@ -280,6 +282,12 @@ La memoria se midió en procesos separados para lote 1 y lote 32. La base se tom
 El pico reservado de `bge-reranker-v2-m3` con lote 32 llega a 23 326 MiB, cerca de los 24 564 MiB de la GPU. La memoria de los índices es un componente distinto y no se incluye en estas cifras.
 
 Archivos: `results/efficiency/summary.{csv,json,md}`, `batch{1,32}/raw/` y `batch{1,32}/metadata/`. La validación de cobertura y conteos está en `logs/cost_3200_validate.log`.
+
+## E3: ensamblado de listas
+
+El ensamblado convierte los top-100 de búsqueda en la lista de candidatos del reordenador (un índice) o en las tres listas de la fusión (tres índices). El cronómetro excluye la búsqueda y la segunda etapa. Se midió con las mismas 3200 consultas y vectores, en 2 y 4 millones, con tres repeticiones y con lotes de 1 y 32. Con 4 millones, el P50/P95 es 0.049/0.120 ms por consulta con un índice y 1.122/3.100 ms con tres índices en lote 1; en lote 32 es 0.038/0.041 y 0.777/0.878 ms por consulta. La medición a 2 millones difiere entre escalas (véase `summary.md`); el total usa la de 4 millones, sin extrapolarla.
+
+Archivos: `results/assembly_latency/summary.{json,md}`, `scale_{2000000,4000000}.json` y los cuatro CSV por escala y escenario. La validación está en `logs/cost_3200_assembly_validate.log`.
 
 ## E3: codificación de documentos e índices
 
@@ -332,9 +340,18 @@ RSS del proceso durante la construcción: 20.9–22.0 GiB con 2 M y 33.2–34.0 
 
 Archivos: `results/scaled_efficiency/memtrace_{2000000,4000000}.csv`, `scale_{2000000,4000000}.json`.
 
-### Composición de extremo a extremo (pendiente)
+### Composición de extremo a extremo
 
-Los componentes de esta corrida están medidos por separado, con P50 y P95. La estimación de extremo a extremo anterior se retira: usaba la muestra de 500 consultas y otra frontera temporal. No se recompone aquí el total: sumar percentiles de componentes no produce el percentil de la suma, y el replanteamiento de esa composición corresponde a la actualización de la tesis.
+El total empareja por consulta o lote las cuatro mediciones en línea: codificación, búsqueda extrapolada por solicitud a 14 millones, ensamblado a 4 millones y segunda etapa. En el lote 32 divide la suma del lote entre 32. Los P50 y P95 son los de la distribución de esos totales; no son la suma de los percentiles de los componentes. La codificación se midió una sola vez y se reutiliza en las tres repeticiones.
+
+| Sistema | Interactivo P50/P95 (ms) | Lotes de 32 P50/P95 (ms) | Razón de P50 |
+| --- | ---: | ---: | ---: |
+| Fusión B1 (CombMNZ) | 189.881 / 194.973 | 11.787 / 12.066 | 1.00 |
+| `bge-reranker-v2-m3` | 2 259.471 / 4 017.048 | 890.081 / 954.223 | 11.89 |
+| `jina-reranker-v3` | 846.306 / 1 438.037 | 821.817 / 913.745 | 4.45 |
+| `jina-colbert-v2` | 893.791 / 1 599.445 | 892.915 / 989.843 | 4.71 |
+
+Archivos: `results/efficiency/total_summary.{json,md}`. El archivo `results/efficiency/e3_end_to_end_2026-12-01.json` queda como antecedente de la muestra anterior.
 
 Una variante comprimida (SQ8, IVF-PQ) requeriría reconstruir los índices y repetir la evaluación; no se puede extrapolar.
 

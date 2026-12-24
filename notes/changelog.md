@@ -23,10 +23,16 @@ Protocolo obligatorio para todo agente:
 
 ---
 
+## 2026-12-24 — Ensamblado de listas y costo total compuesto
+
+- **Cambios:** `evaluation/assembly_latency.py`, `evaluation/cost_composition.py`, `scripts/run_cost_assembly.sh`, los resultados de ensamblado y los resúmenes de total y razones; `README.md` y `notes/results.md` documentan el protocolo y los archivos.
+- **Decisiones:** el ensamblado se mide a 2 y 4 millones y el total usa la medición de 4 millones, emparejando por consulta o lote los cuatro componentes en línea; la búsqueda se extrapola por solicitud y las razones de la segunda etapa se recalculan con bootstrap. La memoria de índices y la codificación fuera de línea no se repiten.
+- **Estado / pendientes:** la composición de extremo a extremo ya está disponible; la tesis se actualiza por separado.
+
 ## 2026-12-24 — Costo del experimento 3 con muestra de 3200 consultas
 
 - **Cambios:** `evaluation/measurement.py`, `evaluation/efficiency.py`, `evaluation/first_stage.py`, `evaluation/search_latency.py`, `scripts/run_cost_3200.sh`, los resultados de las tres etapas y `notes/results.md` adoptan una muestra común de 3200 consultas, 100 lotes de 32 por repetición, P50/P95 y memoria base-pico por escenario. `README.md` documenta el protocolo y la reproducción.
-- **Decisiones:** los cuantiles del lote 32 son los de las medias derivadas de los lotes, no de consultas individuales; la memoria se mide en procesos separados; la búsqueda se separa de la fusión. La memoria de índices y la codificación fuera de línea se conservan porque no dependen de la muestra, y la composición de extremo a extremo queda pendiente para el replanteamiento de la tesis.
+- **Decisiones:** los cuantiles del lote 32 son los de las medias derivadas de los lotes, no de consultas individuales; la memoria se mide en procesos separados; la búsqueda se separa de la fusión. La memoria de índices y la codificación fuera de línea se conservan porque no dependen de la muestra; la composición de extremo a extremo se completó después con el ensamblado.
 - **Estado / pendientes:** corrida completa y validada; la tesis no se modificó.
 
 ## 2026-12-22 — Remisión de la tabla de contrastes del apéndice
